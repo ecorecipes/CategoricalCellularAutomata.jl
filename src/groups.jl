@@ -3,14 +3,34 @@
 # that array, so that configurations over a torus group are exactly CellularAutomataCore states.
 
 """
+    AbstractMonoid
+
+Supertype of monoids (associative binary operation [`mul`](@ref) with two-sided identity
+[`identity_element`](@ref), not necessarily having inverses): finite monoids
+([`AbstractFiniteMonoid`](@ref)) and groups ([`AbstractGroup`](@ref)).
+"""
+abstract type AbstractMonoid end
+
+"""
+    AbstractFiniteMonoid
+
+Supertype of finite monoids without assuming inverses: [`FiniteMonoid`](@ref) and
+[`DirectedShiftMonoid`](@ref). A finite monoid provides [`elements`](@ref), [`mul`](@ref),
+[`identity_element`](@ref), [`shape`](@ref) and [`has_inverse`](@ref). Configurations,
+shifts, cellular automata, cartesian composition and the finite Curtis–Hedlund–Lyndon
+theorem all work over any finite monoid, without inverses.
+"""
+abstract type AbstractFiniteMonoid <: AbstractMonoid end
+
+"""
     AbstractGroup
 
 Supertype of groups: the finite groups that configurations live on
 ([`AbstractFiniteGroup`](@ref)), and infinite groups such as a
 [`FreeProduct`](@ref), which appear as the domains of group homomorphisms and
-generalised cellular automata.
+generalised cellular automata. Every group is also a monoid ([`AbstractMonoid`](@ref)).
 """
-abstract type AbstractGroup end
+abstract type AbstractGroup <: AbstractMonoid end
 
 """
     AbstractFiniteGroup
@@ -23,10 +43,13 @@ configuration; `length(G)` is its order.
 """
 abstract type AbstractFiniteGroup <: AbstractGroup end
 
+const _FiniteAlgebra = Union{AbstractFiniteGroup,AbstractFiniteMonoid}
+
 """
     elements(G::AbstractFiniteGroup) -> AbstractVector
+    elements(M::AbstractFiniteMonoid) -> AbstractVector
 
-The elements of the group `G`, in the order of the cells of a configuration
+The elements of the finite group or monoid, in the order of the cells of a configuration
 array. (A method of Catlab's `elements`.)
 """
 elements(::AbstractFiniteGroup)
@@ -34,36 +57,50 @@ elements(::AbstractFiniteGroup)
 """
     mul(G, g, h)
 
-The product `g h` in the group `G`.
+The product `g h` in the group or monoid `G`.
 """
 function mul end
 
 """
     identity_element(G)
 
-The identity element `e` of the group `G`.
+The identity element `e` of the group or monoid `G`.
 """
 function identity_element end
 
 """
     inverse(G, g)
 
-The inverse of `g` in the group `G`.
+The inverse of `g` in the group or monoid `G`. Raises `ArgumentError` if `g` has no
+two-sided inverse in a non-group monoid.
 """
 function inverse end
 
 """
+    has_inverse(G, g) -> Bool
+
+Whether the element `g` has a two-sided inverse in the group or monoid `G`. Always `true`
+for any element of a group; for a non-group monoid such as [`DirectedShiftMonoid`](@ref),
+only invertible elements (typically just the identity) return `true`.
+"""
+function has_inverse(G::AbstractFiniteGroup, g)
+    _check_member(G, g, "has_inverse")
+    return true
+end
+
+"""
     shape(G::AbstractFiniteGroup) -> Tuple
+    shape(M::AbstractFiniteMonoid) -> Tuple
 
 The size of the array that holds a configuration over `G`: `(n,)` for a cyclic
-or abstract finite group, `(n1, …, nd)` for a torus group. (A method of
-Catlab's `shape`.)
+group, abstract finite group or finite monoid, `(n1, …, nd)` for a torus group. (A method
+of Catlab's `shape`.)
 """
 shape(::AbstractFiniteGroup)
 
-Base.length(G::AbstractFiniteGroup) = length(elements(G))
-_cellindex(G::AbstractFiniteGroup, g) = findfirst(==(g), elements(G))
-_ismember(G::AbstractFiniteGroup, g) = g in elements(G)
+Base.length(G::_FiniteAlgebra) = length(elements(G))
+_cellindex(G::_FiniteAlgebra, g) = findfirst(==(g), elements(G))
+_ismember(G::_FiniteAlgebra, g) = g in elements(G)
 
 """
     CyclicGroup(n)

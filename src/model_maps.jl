@@ -132,6 +132,9 @@ function pushforward(f::ModelMap, u)
     cells = _cell_values(f.dom, u)
     return _from_cell_values(f.codom, map(f.h, cells))
 end
+function pushforward(f::ModelMap, G::_FiniteAlgebra; kwargs...)
+    return throw(ArgumentError("pushforward(f::ModelMap, u) expects a model state or CAProblem, not $G"))
+end
 
 # The codomain's rule in place of the domain's, inside any pullbacks along maps of spaces.
 function _retarget(rule, f)

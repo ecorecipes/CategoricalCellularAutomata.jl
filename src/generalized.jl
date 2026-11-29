@@ -108,7 +108,7 @@ The cellular automaton over `G` that applies the map of alphabets
 a functor from alphabets to cellular automata over `G`. It commutes with
 pullbacks along homomorphisms [CastilloRamirez2026](@cite).
 """
-function pushforward(f, G::AbstractFiniteGroup; dom::FinAlphabet, codom::FinAlphabet)
+function pushforward(f, G::_FiniteAlgebra; dom::FinAlphabet, codom::FinAlphabet)
     return CellularAutomaton(G, [identity_element(G)], p -> f(only(p)); dom, codom)
 end
 

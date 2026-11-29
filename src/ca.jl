@@ -47,7 +47,7 @@ struct CellularAutomaton{G,E,F,D<:FullShift,C<:FullShift}
     dom::D
     codom::C
 end
-function CellularAutomaton(G::AbstractFiniteGroup, S::AbstractVector, μ;
+function CellularAutomaton(G::_FiniteAlgebra, S::AbstractVector, μ;
                            dom::Union{FinAlphabet,FullShift},
                            codom::Union{FinAlphabet,FullShift}=dom)
     foreach(s -> _check_member(G, s, "memory set"), S)

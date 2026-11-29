@@ -33,7 +33,7 @@ struct StochasticCA{G,E,F,D<:FullShift,C<:FullShift}
     dom::D
     codom::C
 end
-function StochasticCA(G::AbstractFiniteGroup, S::AbstractVector, κ;
+function StochasticCA(G::_FiniteAlgebra, S::AbstractVector, κ;
                       dom::Union{FinAlphabet,FullShift},
                       codom::Union{FinAlphabet,FullShift}=dom)
     foreach(s -> _check_member(G, s, "memory set"), S)

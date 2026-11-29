@@ -565,6 +565,13 @@ function CAC.check_problem(b::CAC.AbstractBackend,
     end
     return nothing
 end
+function CAC.check_problem(b::CAC.SparseBackend,
+                           prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
+    if !_is_periodic(prob.space)
+        throw(ArgumentError("a sliding quotient on non-periodic space $(prob.space) requires ArrayBackend or ReferenceBackend, got $b"))
+    end
+    return invoke(CAC.check_problem, Tuple{CAC.SparseBackend,Any,Any}, b, prob, scheme)
+end
 
 function CAC.allocate_state(b::CAC.ArrayBackend,
                             prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
@@ -572,12 +579,22 @@ function CAC.allocate_state(b::CAC.ArrayBackend,
         return invoke(CAC.allocate_state, Tuple{CAC.ArrayBackend,Any,Any}, b, prob, scheme)
     return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
 end
+function CAC.allocate_state(::CAC.ArrayBackend,
+                            prob::CAC.CAProblem{<:_SlidingQuotientRule},
+                            alg::CAC.Gillespie)
+    return throw(ArgumentError("cannot solve a sliding quotient rule with $alg"))
+end
 function CAC.allocate_state(b::CAC.ReferenceBackend,
                             prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
     _is_periodic(prob.space) &&
         return invoke(CAC.allocate_state, Tuple{CAC.ReferenceBackend,Any,Any}, b, prob,
                       scheme)
     return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
+end
+function CAC.allocate_state(::CAC.ReferenceBackend,
+                            prob::CAC.CAProblem{<:_SlidingQuotientRule},
+                            alg::CAC.Gillespie)
+    return throw(ArgumentError("cannot solve a sliding quotient rule with $alg"))
 end
 
 function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},

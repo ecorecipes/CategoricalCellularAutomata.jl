@@ -4,18 +4,25 @@
 CategoricalCellularAutomata
 ```
 
-## Groups
+## Groups and monoids
 
 ```@docs
+AbstractMonoid
+AbstractFiniteMonoid
 AbstractGroup
 AbstractFiniteGroup
 CyclicGroup
 TorusGroup
 FiniteGroup
+FiniteMonoid
+DirectedShiftMonoid
+branching_river_monoid
+river_network_space
 elements(::AbstractFiniteGroup)
 mul
 identity_element
 inverse
+has_inverse
 shape(::AbstractFiniteGroup)
 label
 ```
@@ -117,23 +124,40 @@ distribution
 marginal
 stochastic_pair
 CellularAutomataCore.LocalRule(::StochasticCA{<:Union{CyclicGroup, TorusGroup}})
+CoarseningBound
+coarsening_event
+global_configurations
+global_transition_matrix
+is_distributionally_lumpable
+observation_kernel
+transition_kernel
 ```
 
-## Research extension: composing models
+## Research extension: composing models and event rules
 
 CellularAutomataCore models composed along undirected wiring diagrams over
-shared layers.
+shared layers, associative open operadic composition, and additive propensity composition
+of continuous-time `EventRule`s.
 
 ```@docs
 OpenCAModel
 oapply(::Catlab.WiringDiagrams.UndirectedWiringDiagrams.AbstractUWD, ::AbstractVector{OpenCAModel})
+compose_open
+otimes_open
+oapply_open
+param_paths
+seed_paths
+compose_event_rules
+propensity_sum
+total_propensity
+event_rate_distribution
 ```
 
-## Research extension: maps between models
+## Research extension: maps between models and pullbacks
 
 Maps of cell states that commute with the rules of two CellularAutomataCore
 models: they send every run of one model to a run of the other, and with the
-models they form a category.
+models they form a category with categorical pullbacks (fibered products).
 
 ```@docs
 ModelMap
@@ -142,6 +166,9 @@ pushforward(::ModelMap, ::Any)
 quotient
 forget_layers
 compose(::ModelMap, ::ModelMap)
+Base.:(==)(::ModelMap, ::ModelMap)
+pullback_ca
+pullback_mediating
 ```
 
 Maps that read a window around each cell, the sliding block codes of symbolic dynamics.

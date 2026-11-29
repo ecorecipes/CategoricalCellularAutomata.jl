@@ -5,33 +5,96 @@
 # most one owner; boxes read shared layers freely. Random numbers are drawn per box: each box's rule
 # sees a seed derived from its name, unless `shared_randomness=true`.
 
+# Internal leaf descriptor for flat, strictly associative operadic OpenCAModel composition.
+struct _OpenLeaf
+    base_path::Vector{Symbol}
+    rule::CAC.AbstractRule
+    layers::Vector{Symbol}
+    layer_vars::Vector{CAC.StateVariable}
+    owned::Vector{Bool}
+    params::NamedTuple
+    fields::NamedTuple
+    covariates::Vector{Symbol}
+end
+
 """
-    OpenCAModel(model; ports=all states, reads=())
+    OpenCAModel(model; ports=all states, reads=(), inputs=nothing, outputs=nothing)
 
 A CellularAutomataCore `CAModel` with some of its state layers exposed as
 ports, in order, for composition with an undirected wiring diagram
-([`oapply`](@ref)). Layers listed in `reads` are read but not updated by this
-model: in a composite, its rule's result for them is ignored, and another box
-may own them.
+([`oapply`](@ref), [`oapply_open`](@ref)) or sequential/parallel open composition
+([`compose_open`](@ref), [`otimes_open`](@ref)). Layers listed in `reads` are read
+but not updated by this model: in a composite, its rule's result for them is ignored,
+and another box may own them.
+
+Explicit `inputs` and `outputs` layer port lists may also be supplied (when given,
+`ports` defaults to `unique(vcat(inputs, outputs))` and `reads` defaults to input
+layers not in `outputs`). Hierarchical parameter and seed paths are tracked in
+`param_paths` and `seed_paths` (`Dict{Vector{Symbol}, Any}` and
+`Dict{Vector{Symbol}, UInt64}`) and compose associatively under [`compose_open`](@ref),
+[`otimes_open`](@ref) and [`oapply_open`](@ref).
 """
 struct OpenCAModel
     model::CAC.CAModel
     ports::Vector{Symbol}
     reads::Vector{Symbol}
-    function OpenCAModel(model::CAC.CAModel; ports=[s.name for s in CAC.states(model)],
-                         reads=Symbol[])
-        names = [s.name for s in CAC.states(model)]
-        for p in ports
+    inputs::Vector{Symbol}
+    outputs::Vector{Symbol}
+    param_paths::Dict{Vector{Symbol},Any}
+    seed_paths::Dict{Vector{Symbol},UInt64}
+    _leaves::Vector{_OpenLeaf}
+    _targets::Vector{Vector{Symbol}}
+    _composite::Bool
+    function OpenCAModel(model::CAC.CAModel, ports::Vector{Symbol}, reads::Vector{Symbol},
+                         inputs::Vector{Symbol}, outputs::Vector{Symbol},
+                         param_paths::Dict{Vector{Symbol},Any},
+                         seed_paths::Dict{Vector{Symbol},UInt64},
+                         leaves::Vector{_OpenLeaf}, targets::Vector{Vector{Symbol}},
+                         composite::Bool)
+        return new(model, ports, reads, inputs, outputs, param_paths, seed_paths, leaves,
+                   targets, composite)
+    end
+end
+
+function OpenCAModel(model::CAC.CAModel; ports=nothing, reads=nothing, inputs=nothing,
+                     outputs=nothing)
+    sv = CAC.states(model)
+    names = Symbol[s.name for s in sv]
+    if inputs !== nothing || outputs !== nothing
+        ins = inputs === nothing ? Symbol[] : Symbol[inputs...]
+        outs = outputs === nothing ? Symbol[] : Symbol[outputs...]
+        for p in vcat(ins, outs)
             p in names ||
                 throw(ArgumentError("model $(model.name) has no state $p; states are $names"))
         end
-        allunique(ports) || throw(ArgumentError("ports must be distinct, got $ports"))
-        for r in reads
-            r in ports ||
-                throw(ArgumentError("a read-only layer must be a port; $r is not one of $ports"))
-        end
-        return new(model, Symbol[ports...], Symbol[reads...])
+        allunique(ins) || throw(ArgumentError("inputs must be distinct, got $ins"))
+        allunique(outs) || throw(ArgumentError("outputs must be distinct, got $outs"))
+        ps = ports === nothing ? unique(vcat(ins, outs)) : Symbol[ports...]
+        rs = reads === nothing ? Symbol[p for p in ins if !(p in outs)] : Symbol[reads...]
+    else
+        ps = ports === nothing ? copy(names) : Symbol[ports...]
+        rs = reads === nothing ? Symbol[] : Symbol[reads...]
+        ins = copy(rs)
+        outs = Symbol[p for p in ps if !(p in rs)]
     end
+    for p in ps
+        p in names ||
+            throw(ArgumentError("model $(model.name) has no state $p; states are $names"))
+    end
+    allunique(ps) || throw(ArgumentError("ports must be distinct, got $ps"))
+    for r in rs
+        r in ps ||
+            throw(ArgumentError("a read-only layer must be a port; $r is not one of $ps"))
+    end
+    base_path = Symbol[model.name]
+    ppaths = Dict{Vector{Symbol},Any}(Symbol[model.name, p.name] => p.default
+                                      for p in CAC.parameters(model))
+    spaths = Dict{Vector{Symbol},UInt64}(base_path => hash(base_path))
+    owned = Bool[!(s.name in rs) for s in sv]
+    leaf = _OpenLeaf(base_path, model.rule, copy(names), copy(sv), owned,
+                     CAC.defaults(model), model.fields, copy(model.covariates))
+    return OpenCAModel(model, ps, rs, ins, outs, ppaths, spaths, _OpenLeaf[leaf],
+                       Vector{Symbol}[copy(names)], false)
 end
 
 function Base.show(io::IO, m::OpenCAModel)

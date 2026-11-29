@@ -7,19 +7,33 @@ authors = ["Simon Frost"]
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
 CellularAutomataCore = "a487d8a1-ae30-4227-807a-1df2ba951c8b"
 
+[weakdeps]
+FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+
 [sources]
 CellularAutomataCore = {url = "https://github.com/ecorecipes/CellularAutomataCore.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+
+[extensions]
+CategoricalCellularAutomataFiniteKernelsExt = "FiniteKernels"
+CategoricalCellularAutomataResilienceCoreExt = "ResilienceCore"
 
 [compat]
 Catlab = "0.17"
 CellularAutomataCore = "0.1"
-Test = "1"
+FiniteKernels = "0.1"
 Random = "1"
+ResilienceCore = "0.1"
+Test = "1"
 julia = "1.13"
 
 [extras]
+FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Random", "Test"]
+test = ["Random", "Test", "FiniteKernels", "ResilienceCore"]

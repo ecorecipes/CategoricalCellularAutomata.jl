@@ -28,7 +28,7 @@ configurations drawn with the random number generator `rng`, which must then
 be given. Over a finite group, an equivariant map is a cellular automaton
 ([`cellular_automaton`](@ref)).
 """
-function is_equivariant(f, G::AbstractFiniteGroup, A::FinAlphabet; rng=nothing,
+function is_equivariant(f, G::_FiniteAlgebra, A::FinAlphabet; rng=nothing,
                         samples::Integer=200)
     for x in _configurations(G, A, rng, samples)
         fx = f(x)
@@ -43,13 +43,13 @@ end
     cellular_automaton(f, G; dom, codom=dom) -> CellularAutomaton
 
 The cellular automaton that agrees with the map `f` of configurations over the
-finite group `G`, if `f` is one: its memory set is the whole of `G` and its
+finite group or monoid `G`, if `f` is one: its memory set is the whole of `G` and its
 local rule reads `f` at the identity cell. By the Curtis–Hedlund–Lyndon theorem
 [CastilloRamirez2026](@cite) the result equals `f` exactly when `f` commutes
 with the shifts ([`is_equivariant`](@ref)). [`minimal_neighbourhood`](@ref)
 then reduces the memory set to the cells the rule depends on.
 """
-function cellular_automaton(f, G::AbstractFiniteGroup; dom::FinAlphabet,
+function cellular_automaton(f, G::_FiniteAlgebra; dom::FinAlphabet,
                             codom::FinAlphabet=dom)
     e = identity_element(G)
     μ = p -> f(Configuration(G, reshape(collect(p), shape(G))))[e]

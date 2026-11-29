@@ -21,9 +21,8 @@ using Catlab: Catlab, @instance, ThCategory, ThCartesianCategory, FreeCartesianC
               functor,
               generator,
               to_hom_expr
-import Catlab.Theories: dom, codom, id, compose, otimes, ⊗, munit, braid, mcopy, delete,
-                        pair,
-                        proj1, proj2
+import Catlab.Theories: dom, codom, id, compose, ⋅, otimes, ⊗, munit, braid, mcopy,
+                        delete, pair, proj1, proj2
 # Catlab exports these names too; extending its functions keeps `using Catlab` free of clashes
 import Catlab: elements, restrict, shape, factorize, pullback, oapply
 using Catlab: nparts, subpart, parts, incident, add_parts!, legs, apex, FinFunction,
@@ -32,16 +31,19 @@ using Catlab.WiringDiagrams.UndirectedWiringDiagrams: AbstractUWD, ports
 using CellularAutomataCore: CellularAutomataCore
 const CAC = CellularAutomataCore
 
-# Groups and homomorphisms
-export AbstractGroup, AbstractFiniteGroup, CyclicGroup, TorusGroup, FiniteGroup
+# Groups, monoids and homomorphisms
+export AbstractMonoid, AbstractFiniteMonoid, AbstractGroup, AbstractFiniteGroup,
+       CyclicGroup, TorusGroup, FiniteGroup, FiniteMonoid, DirectedShiftMonoid,
+       branching_river_monoid, river_network_space
 export GroupHom, FreeProduct, ball, inclusion, induced_hom
-export elements, mul, identity_element, inverse, shape, label
+export elements, mul, identity_element, inverse, has_inverse, shape, label
 # Alphabets, configurations and full shifts
 export FinAlphabet, Configuration, FullShift, group, alphabet, shift, restrict
 # Cellular automata
 export CellularAutomaton, memory_set, local_map
 # The cartesian category (Catlab's generic operations) and wiring diagrams
-export dom, codom, id, compose, otimes, ⊗, munit, braid, mcopy, delete, pair, proj1, proj2
+export dom, codom, id, compose, ⋅, otimes, ⊗, munit, braid, mcopy, delete, pair, proj1,
+       proj2
 export realize
 # Curtis–Hedlund–Lyndon
 export is_equivariant, cellular_automaton, minimal_neighbourhood
@@ -50,11 +52,16 @@ export GeneralizedCA, factorize, pullback, pushforward, weak_product, weak_proje
        weak_pair
 # Linear and monotone cellular automata
 export LinearCA, coefficients, isinvertible, is_monotone
-# Research extensions: stochastic cellular automata, and composition of core models
+# Research extensions: stochastic cellular automata, lumpability, and composition of core models
 export StochasticCA, distribution, marginal, stochastic_pair
-export OpenCAModel, oapply
-# Research extension: maps between models, a category
-export ModelMap, SlidingBlockMap, is_model_map, quotient, forget_layers
+export CoarseningBound, coarsening_event, global_configurations, global_transition_matrix,
+       is_distributionally_lumpable
+export OpenCAModel, oapply, compose_open, otimes_open, oapply_open, param_paths, seed_paths
+export compose_event_rules, propensity_sum, total_propensity, event_rate_distribution
+export observation_kernel, transition_kernel
+# Research extension: maps between models, a category, and pullbacks
+export ModelMap, SlidingBlockMap, is_model_map, quotient, forget_layers, pullback_ca,
+       pullback_mediating
 # CellularAutomataCore
 export torus_group, torus_space
 # Geometries: neighbourhood spaces and the maps between them
@@ -69,6 +76,7 @@ export CategoricalCellularAutomataError, GroupMismatchError, DomainMismatchError
 
 include("errors.jl")
 include("groups.jl")
+include("monoids.jl")
 include("configurations.jl")
 include("ca.jl")
 include("cartesian.jl")
@@ -82,7 +90,12 @@ include("linear.jl")
 include("monotone.jl")
 include("markov.jl")
 include("composition.jl")
+include("open_ca.jl")
 include("model_maps.jl")
 include("sliding_block_maps.jl")
+include("lumpability.jl")
+include("event_operad.jl")
+include("pullback_ca.jl")
+include("observation.jl")
 
 end # module
