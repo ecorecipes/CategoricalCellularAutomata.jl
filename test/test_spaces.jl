@@ -28,6 +28,29 @@ end
     @test free_cells(S) == 30 && sort(collect(values(S.pinned))) == [0, 1]
     @test all(c -> all(==(c), S.neighbours[c]), keys(S.pinned))
     @test occursin("2 pinned", sprint(show, S))
+    # partial NamedTuple Constant boundaries and scalar Constant boundaries on layered states
+    layered_rule = LocalRule(Moore(1)) do c, nb, ctx
+        return (a=c.a + sum(n -> n.a, nb), b=c.b + sum(n -> n.b, nb))
+    end
+    for sp in (Grid(5, 4; boundary=Constant((; a=1))),
+               Grid(5, 4; boundary=(Constant((; a=1)), Constant((; b=2.5)))),
+               Grid(5, 4; boundary=Constant(0)))
+        Sp = neighbourhood_space(sp, Moore(1))
+        ua, ub = rand(rng, 0:2, 5, 4), rand(rng, 5, 4)
+        u_lay = (a=ua, b=ub)
+        cells_lay = vec(map((a, b) -> (a=a, b=b), ua, ub))
+        stepped = core_step(layered_rule, sp, u_lay)
+        expected = vec(map((a, b) -> (a=a, b=b), stepped.a, stepped.b))
+        @test apply_local(layered_rule, Sp, cells_lay) == expected
+    end
+    @test neighbourhood_space(Grid(4, 4; boundary=Constant((a=1, b=2))), Moore(1)) ==
+          neighbourhood_space(Grid(4, 4; boundary=Constant((b=2, a=1))), Moore(1))
+    @test_throws ArgumentError apply_local(layered_rule,
+                                           neighbourhood_space(Grid(4, 4;
+                                                                    boundary=Constant((;
+                                                                                       bad=1))),
+                                                               Moore(1)),
+                                           fill((a=0, b=0.0), 16))
     # graphs: lists of varying length, read in the graph's order
     g = GraphSpace(12, [(i, mod1(i + k, 12)) for i in 1:12 for k in (1, 5)])
     g2 = GraphSpace([[2, 3], [1], [1, 2, 4], [3]])

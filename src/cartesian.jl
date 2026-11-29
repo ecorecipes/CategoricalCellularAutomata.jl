@@ -14,6 +14,9 @@ function _compose(τ::CellularAutomaton, σ::CellularAutomaton)
     G = _same_group("composing cellular automata", τ, σ)
     τ.codom == σ.dom ||
         throw(DomainMismatchError("composing cellular automata", τ.codom, σ.dom))
+    (_isunit(τ.dom) && _isunit(σ.codom)) && return _unit_morphism()
+    (_isunit(τ.dom) && _isunit(τ.codom)) && return σ
+    (_isunit(σ.dom) && _isunit(σ.codom)) && return τ
     S, T = τ.memory, σ.memory
     U = unique(mul(G, s, t) for t in T for s in S)
     idx = [[findfirst(==(mul(G, s, t)), U) for s in S] for t in T]
@@ -32,6 +35,7 @@ function _shift_product(X::FullShift, Y::FullShift)
 end
 
 _unit_shift() = FullShift(FinAlphabet[], nothing)
+_unit_morphism() = CellularAutomaton(nothing, Any[], _ -> (), _unit_shift(), _unit_shift())
 
 # A value of a full shift with `k` factors as a tuple of its factors' values, and back.
 _astuple(v, k) = k == 1 ? (v,) : v
@@ -43,7 +47,15 @@ function _single(X::FullShift, codom::FullShift, rule)
     return CellularAutomaton(G, [identity_element(G)], rule, X, codom)
 end
 
-_id(X::FullShift) = _single(X, X, only)
+function _id(X::FullShift)
+    _isunit(X) && return _unit_morphism()
+    return _single(X, X, only)
+end
+
+function _delete(X::FullShift)
+    _isunit(X) && return _unit_morphism()
+    return _single(X, _unit_shift(), _ -> ())
+end
 
 function _pair(σ::CellularAutomaton, τ::CellularAutomaton)
     G = _same_group("pairing cellular automata", σ, τ)
@@ -61,11 +73,13 @@ end
 
 function _proj1(X::FullShift, Y::FullShift)
     _isunit(Y) && return _id(X)
+    _isunit(X) && return _delete(Y)
     k = _nfactors(X)
     return _single(_shift_product(X, Y), X, p -> _fromtuple(only(p)[1:k]))
 end
 function _proj2(X::FullShift, Y::FullShift)
     _isunit(X) && return _id(Y)
+    _isunit(Y) && return _delete(X)
     k = _nfactors(X)
     return _single(_shift_product(X, Y), Y, p -> _fromtuple(only(p)[(k + 1):end]))
 end
@@ -76,6 +90,7 @@ function _braid(X::FullShift, Y::FullShift)
                    p -> (only(p)[(k + 1):end]..., only(p)[1:k]...))
 end
 function _mcopy(X::FullShift)
+    _isunit(X) && return _unit_morphism()
     k = _nfactors(X)
     return _single(X, _shift_product(X, X),
                    p -> (_astuple(only(p), k)..., _astuple(only(p), k)...))
@@ -96,7 +111,7 @@ end
     munit() = _unit_shift()
     braid(X::FullShift, Y::FullShift) = _braid(X, Y)
     mcopy(X::FullShift) = _mcopy(X)
-    delete(X::FullShift) = _single(X, _unit_shift(), p -> ())
+    delete(X::FullShift) = _delete(X)
     pair(σ::CellularAutomaton, τ::CellularAutomaton) = _pair(σ, τ)
     proj1(X::FullShift, Y::FullShift) = _proj1(X, Y)
     proj2(X::FullShift, Y::FullShift) = _proj2(X, Y)

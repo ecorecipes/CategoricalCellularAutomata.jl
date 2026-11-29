@@ -611,4 +611,65 @@
     @test_throws ArgumentError is_model_map(ModelMap(sir, needs, identity))
     @test_throws ArgumentError pushforward(ModelMap(sir, needs, identity),
                                            CAProblem(sir, (;), 3; space=Torus(4, 4)))
+
+    # mismatched neighbourhoods must not falsely pass is_model_map
+    moore_sum = @camodel MooreSum begin
+        @states x::Int = 0 ∈ (0, 1)
+        @neighbourhood Moore(1)
+        @rule sum(nbrs) % 2
+    end
+    vn_sum = @camodel VNSum begin
+        @states x::Int = 0 ∈ (0, 1)
+        @neighbourhood VonNeumann(1)
+        @rule sum(nbrs) % 2
+    end
+    @test !is_model_map(ModelMap(moore_sum, vn_sum, identity); contexts=1)
+    @test !is_model_map(ModelMap(vn_sum, moore_sum, identity); contexts=1)
+    @test !is_model_map(ModelMap(moore_sum, vn_sum, identity),
+                        CAProblem(moore_sum, (; x=rand(rng, 0:1, 8, 8)), 3;
+                                  space=Torus(8, 8)))
+
+    shift_x = CAModel(LocalRule((c, nb, ctx) -> nb[1], Offsets((1, 0))); name=:ShiftX,
+                      states=[StateVariable(:x, 0; domain=(0, 1))])
+    shift_mx = CAModel(LocalRule((c, nb, ctx) -> nb[1], Offsets((-1, 0))); name=:ShiftMX,
+                       states=[StateVariable(:x, 0; domain=(0, 1))])
+    @test !is_model_map(ModelMap(shift_x, shift_mx, identity); contexts=1)
+
+    ord1 = CAModel(LocalRule((c, nb, ctx) -> nb[1], Offsets((1, 0), (0, 1))); name=:Ord1,
+                   states=[StateVariable(:x, 0; domain=(0, 1))])
+    ord2 = CAModel(LocalRule((c, nb, ctx) -> nb[1], Offsets((0, 1), (1, 0))); name=:Ord2,
+                   states=[StateVariable(:x, 0; domain=(0, 1))])
+    @test !is_model_map(ModelMap(ord1, ord2, identity); contexts=1)
+
+    # rules that ignore the extra offsets of a wider neighbourhood still commute cleanly
+    vn_in_moore = @camodel VNInMoore begin
+        @states x::Int = 0 ∈ (0, 1) diag::Int = 0 ∈ (0, 1)
+        @neighbourhood Moore(1)
+        @rule begin
+            # Moore(1) offsets in column-major order: cardinal slots are 2, 4, 5, 7
+            (x=(nbrs[2].x + nbrs[4].x + nbrs[5].x + nbrs[7].x) % 2,
+             diag=(nbrs[1].x + nbrs[8].x) % 2)
+        end
+    end
+    proj_vn = ModelMap(vn_in_moore, vn_sum, c -> c.x)
+    @test is_model_map(proj_vn; contexts=1)
+    @test is_model_map(proj_vn,
+                       CAProblem(vn_in_moore,
+                                 (x=rand(rng, 0:1, 6, 6), diag=zeros(Int, 6, 6)), 4;
+                                 space=Torus(6, 6)))
+
+    # unnamed codomain neighbourhood and incompatible neighbourhood kinds raise errors
+    unnamed_cod = CAModel(LocalRule((c, nb, ctx) -> c, nothing); name=:UnnamedCod,
+                          states=[StateVariable(:x, 0; domain=(0, 1))])
+    @test_throws ArgumentError is_model_map(ModelMap(vn_sum, unnamed_cod, identity))
+    graph_mod = CAModel(LocalRule((c, nb, ctx) -> c, GraphNeighbours()); name=:GraphMod,
+                        states=[StateVariable(:x, 0; domain=(0, 1))])
+    @test_throws ArgumentError is_model_map(ModelMap(vn_sum, graph_mod, identity))
+    @test_throws ArgumentError is_model_map(ModelMap(graph_mod, vn_sum, identity);
+                                            space=GraphSpace(3, [(1, 2), (2, 3)]))
+    hex_mod = CAModel(LocalRule((c, nb, ctx) -> c, Hexagonal(1)); name=:HexMod,
+                      states=[StateVariable(:x, 0; domain=(0, 1))])
+    @test_throws CellularAutomataCore.IncompatibleSpaceError is_model_map(ModelMap(vn_sum,
+                                                                                   hex_mod,
+                                                                                   identity))
 end

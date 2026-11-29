@@ -68,6 +68,30 @@ function _axis(::CAC.Reflecting, j, n)
 end
 _axis(::CAC.Constant, j, n) = 1 <= j <= n ? j : nothing
 
+# Canonicalise NamedTuple constant boundary keys so `(a=1, b=2)` and `(b=2, a=1)` share one pin.
+_canon_pin(v::NamedTuple) = NamedTuple{Tuple(sort(collect(keys(v))))}(v)
+_canon_pin(v) = v
+
+# Convert a pinned Constant boundary value to match the cell layout of `sample`, matching
+# CellularAutomataCore._fill_value: partial NamedTuples fill unnamed layers with zero, and scalars
+# fill every layer of a NamedTuple cell.
+function _pinned_value(sample::NamedTuple{K}, v::NamedTuple) where {K}
+    unknown = Tuple(k for k in keys(v) if !(k in K))
+    isempty(unknown) ||
+        throw(ArgumentError("pinned boundary $(repr(v)) names unknown layer(s) $unknown; cell layers are $K"))
+    return NamedTuple{K}(Tuple(haskey(v, k) ?
+                               convert(typeof(getfield(sample, k)), getfield(v, k)) :
+                               convert(typeof(getfield(sample, k)), 0) for k in K))
+end
+function _pinned_value(sample::NamedTuple{K}, v) where {K}
+    return NamedTuple{K}(Tuple(convert(typeof(getfield(sample, k)), v) for k in K))
+end
+_pinned_value(sample::Number, v::Number) = convert(typeof(sample), v)
+function _pinned_value(sample, v::NamedTuple)
+    return throw(ArgumentError("pinned boundary $(repr(v)) names layers, and the configuration has none"))
+end
+_pinned_value(sample, v) = v
+
 """
     neighbourhood_space(space, neighbourhood=nothing) -> NeighbourhoodSpace
     neighbourhood_space(τ::CellularAutomaton) -> NeighbourhoodSpace
@@ -104,7 +128,7 @@ function neighbourhood_space(space::CAC.Lattice{N}, nbhd=nothing) where {N}
             mapped = ntuple(d -> _axis(bds[d], I[d] + o[d], dims[d]), Val(N))
             outside = findlast(isnothing, mapped)
             outside === nothing && return lin[mapped...]
-            return pin(bds[outside].value)
+            return pin(_canon_pin(bds[outside].value))
         end
     end
     lists = vec(collect(Vector{Int}, neighbours))
@@ -154,8 +178,11 @@ function apply_local(f, S::NeighbourhoodSpace, x::AbstractVector)
         throw(ArgumentError("the configuration has $(length(x)) cells, the space $n"))
     full = Vector{Any}(undef, length(S.neighbours))
     full[1:n] .= x
-    for (c, v) in S.pinned
-        full[c] = v
+    if !isempty(x)
+        sample = first(x)
+        for (c, v) in S.pinned
+            full[c] = _pinned_value(sample, v)
+        end
     end
     return [f(x[i], Tuple(full[j] for j in S.neighbours[i])) for i in 1:n]
 end
@@ -165,7 +192,12 @@ function apply_local(rule::CAC.AbstractRule, S::NeighbourhoodSpace, x::AbstractV
         ctx = CAC.CellContext(p, CartesianIndex(1), 0, 1, 0)
         return CAC.local_rule(rule, c, nbrs, ctx)
     end
-    return convert(Vector{eltype(x)}, out)
+    T = eltype(x)
+    if T <: NamedTuple
+        K = fieldnames(T)
+        return convert(Vector{T}, map(v -> convert(T, NamedTuple{K}(v)), out))
+    end
+    return convert(Vector{T}, out)
 end
 
 """

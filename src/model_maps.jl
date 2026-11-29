@@ -200,18 +200,31 @@ function _domain_values(m::CAC.CAModel)
                 for c in Iterators.product((s.domain for s in m.states)...)])
 end
 
-# The numbers of neighbours a model's cells have on `space`.
-function _neighbour_counts(m::CAC.CAModel, space, dims)
-    n = CAC.neighbourhood(m.rule)
-    n === nothing &&
-        throw(ArgumentError("the rule of $(m.name) must name its neighbourhood to be checked"))
-    if n isa CAC.GraphNeighbours
+# Resolve the neighbourhoods of `f.dom` and `f.codom` on `space` (or a `dims`-dimensional torus).
+# Returns `(ks, idom, icod)` where `ks` are the numbers of unique neighbour positions to enumerate,
+# and `idom`, `icod` are `nothing` when both rules read the exact same neighbour slots in order, or
+# index tuples picking each rule's offsets out of the union of their resolved offsets.
+function _pair_neighbourhoods(f::ModelMap, space, dims)
+    nd = CAC.neighbourhood(f.dom.rule)
+    nc = CAC.neighbourhood(f.codom.rule)
+    nd === nothing &&
+        throw(ArgumentError("the rule of $(f.dom.name) must name its neighbourhood to be checked"))
+    nc === nothing &&
+        throw(ArgumentError("the rule of $(f.codom.name) must name its neighbourhood to be checked"))
+    dgraph, cgraph = nd isa CAC.GraphNeighbours, nc isa CAC.GraphNeighbours
+    dgraph == cgraph ||
+        throw(ArgumentError("$f maps between a graph rule and a lattice rule, which no local configuration can compare"))
+    if dgraph
         space isa CAC.GraphSpace ||
-            throw(ArgumentError("model $(m.name) reads a graph; give the GraphSpace with `space`"))
-        return sort(unique(length.(space.neighbours)))
+            throw(ArgumentError("model $(f.dom.name) reads a graph; give the GraphSpace with `space`"))
+        return sort(unique(length.(space.neighbours))), nothing, nothing
     end
     lattice = space === nothing ? CAC.Torus(ntuple(_ -> 201, dims)...) : _large(space)
-    return [length(CAC.neighbourhood_offsets(n, lattice))]
+    od = collect(CAC.neighbourhood_offsets(nd, lattice))
+    oc = collect(CAC.neighbourhood_offsets(nc, lattice))
+    od == oc && return [length(od)], nothing, nothing
+    u = unique(vcat(od, oc))
+    return [length(u)], Tuple(_positions(od, u)), Tuple(_positions(oc, u))
 end
 
 """
@@ -228,15 +241,21 @@ domain's parameters `p`, by default its defaults, and the codomain's
 codomain's next state from the mapped cell and neighbours. This is a check of
 every local configuration, so for a deterministic rule that does not read the
 cell context a `true` proves that `f` is a map of models; for a stochastic
-rule it checks the random numbers on those contexts.
+rule it verifies pathwise coupled-PRNG equivariance (both rules receiving the
+same cell id, time and seed, hence the same counter-based random draws) on
+those contexts, not general distributional Markov-kernel lumpability.
 
-The number of neighbours comes from the domain's neighbourhood on a square
-lattice of `dims` dimensions, or on `space` (a `GraphSpace` for a model that
-reads a graph: every degree that occurs is checked). For a block rule the local
-configurations are the blocks, and the new blocks are compared. The number of local
-configurations checked must stay below `PATTERN_LIMIT`, or `ArgumentError` is
-raised; with `samples` set, that many configurations are drawn at random from
-`cells` for each context instead, which can find a failure but proves nothing.
+Both the domain's and the codomain's neighbourhoods are resolved on a square
+lattice of `dims` dimensions, or on `space` (a `GraphSpace` when both read
+`GraphNeighbours()`: every degree that occurs is checked). When the two
+lattice rules have different resolved offsets, configurations are enumerated
+over the union of their offsets and each rule receives only its own offsets
+in order; mixing a graph rule and a lattice rule raises `ArgumentError`. For
+a block rule the local configurations are the blocks, and the new blocks are
+compared. The number of local configurations checked must stay below
+`PATTERN_LIMIT`, or `ArgumentError` is raised; with `samples` set, that many
+configurations are drawn at random from `cells` for each context instead,
+which can find a failure but proves nothing.
 
 This form sees only the rules, not what a problem adds to them. The second form
 checks one problem by running it: it solves `prob` and
@@ -264,7 +283,8 @@ function is_model_map(f::ModelMap; cells=nothing, p=nothing, contexts::Integer=8
         throw(ArgumentError("$f maps between a block rule and a rule stepped cell by cell, which no local configuration can compare"))
     vals = cells === nothing ? _domain_values(f.dom) : collect(cells)
     # a block rule's local configuration is its block: read as a cell and three "neighbours"
-    ks = blocks ? [3] : _neighbour_counts(f.dom, space, dims)
+    ks, idom, icod = blocks ? ([3], nothing, nothing) :
+                     _pair_neighbourhoods(f, space, dims)
     if samples === nothing
         total = sum(k -> big(length(vals))^(k + 1), ks) * contexts
         total <= PATTERN_LIMIT ||
@@ -286,8 +306,10 @@ function is_model_map(f::ModelMap; cells=nothing, p=nothing, contexts::Integer=8
                 other = f.codom.rule.f(map(f.h, pattern), ccod)
             else
                 cell, nbrs = first(pattern), Base.tail(pattern)
-                next = f.h(CAC.local_rule(f.dom.rule, cell, nbrs, cdom))
-                other = CAC.local_rule(f.codom.rule, f.h(cell), map(f.h, nbrs), ccod)
+                ndom = idom === nothing ? nbrs : map(j -> nbrs[j], idom)
+                ncod = icod === nothing ? map(f.h, nbrs) : map(j -> f.h(nbrs[j]), icod)
+                next = f.h(CAC.local_rule(f.dom.rule, cell, ndom, cdom))
+                other = CAC.local_rule(f.codom.rule, f.h(cell), ncod, ccod)
             end
             isequal(next, other) || return false
         end
@@ -619,9 +641,13 @@ instance of Catlab's `ThCategory`: `compose(f, g)` is `f` followed by `g`
 models are maps of models, and pushing a problem forward along
 `compose(f, g)` is pushing it along `f`, then `g`.
 
-Pulling back along a map of spaces ([`pullback`](@ref
-pullback(::SpaceMorphism, ::CellularAutomataCore.CAProblem))) is a functor on
-this category: pushing a pulled-back problem forward along a map of models
-gives the pullback of the pushed-forward problem, with the same solutions.
+In the mathematical theory (formalised as `SpaceMap.pullFunctor` in `proofs/`),
+pulling back along a map of spaces is a functor on the category of models. In
+Julia, [`pullback`](@ref
+pullback(::SpaceMorphism, ::CellularAutomataCore.CAProblem)) acts on
+`CAProblem`s rather than directly on `CAModel`s or `ModelMap`s, and commutes
+with [`pushforward`](@ref pushforward(::ModelMap, ::Any)): pushing a
+pulled-back problem forward along a map of models gives the pullback of the
+pushed-forward problem, with the same solutions.
 """
 compose(::ModelMap, ::ModelMap)

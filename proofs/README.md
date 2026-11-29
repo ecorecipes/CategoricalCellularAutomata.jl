@@ -36,9 +36,9 @@ JuliaMono read from `../../fonts/JuliaMono/`.
    objects are alphabets, with the product of alphabets as a categorical product and the
    one-letter alphabet as terminal object, hence a Mathlib `CartesianMonoidalCategory`: the
    structure of the package's Catlab instance of `ThCartesianCategory`.
-5. `CurtisHedlundLyndon.lean`: over any group, a map into a nonempty alphabet is a cellular
+5. `CurtisHedlundLyndon.lean`: over any monoid, a map from a nonempty alphabet is a cellular
    automaton exactly when it commutes with the shifts and its value at the identity depends on
-   finitely many cells; over a finite group, exactly when it commutes with the shifts.
+   finitely many cells; over a finite monoid, exactly when it commutes with the shifts.
 6. `Linear.lean`: linear automata `τ(x)(g) = Σ_s a_s x(s g)` over a commutative semiring compose
    and take powers as products in the group algebra (`compose(L, M)` has coefficients `L * M`),
    and are cellular automata.

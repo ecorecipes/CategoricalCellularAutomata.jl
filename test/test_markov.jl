@@ -161,4 +161,51 @@ end
                                        idle=OpenCAModel(idle; reads=[:host])))
     @test sprint(show, OpenCAModel(crop; reads=[:aphid])) ==
           "OpenCAModel Crop with ports (host, aphid), reading (aphid)"
+
+    # 1-layer composites: single box or two boxes sharing one layer
+    d_one = @relation (x,) begin
+        a(x)
+    end
+    inc = CAModel(LocalRule((c, n, ctx) -> Int8((c + 1) % 4), VonNeumann(1)); name=:inc,
+                  states=(x=Int8(0),))
+    m_one = oapply(d_one, (a=OpenCAModel(inc),))
+    @test [s.name for s in states(m_one)] == [:x]
+    s_one = solve(CAProblem(m_one, (; x=zeros(Int8, 4, 4)), 3; space=Torus(4, 4)))
+    @test all(==(Int8(3)), s_one.u[end])
+    d_shared1 = @relation (x,) begin
+        writer(x)
+        reader(x)
+    end
+    m_shared1 = oapply(d_shared1,
+                       (writer=OpenCAModel(inc),
+                        reader=OpenCAModel(inc; reads=[:x])))
+    @test [s.name for s in states(m_shared1)] == [:x]
+    @test solve(CAProblem(m_shared1, (; x=zeros(Int8, 4, 4)), 3; space=Torus(4, 4))).u ==
+          s_one.u
+
+    # nested seed mixing: box `:a` inside outer box `:a` must not cancel out as XOR would,
+    # and nesting order `:a` inside `:b` differs from `:b` inside `:a`
+    d_nest_a = @relation (x,) begin
+        a(x)
+    end
+    d_nest_b = @relation (x,) begin
+        b(x)
+    end
+    inner_a = oapply(d_nest_a, (a=OpenCAModel(coin(:c)),))
+    outer_aa = oapply(d_nest_a, (a=OpenCAModel(inner_a),))
+    outer_ba = oapply(d_nest_b, (b=OpenCAModel(inner_a),))
+    inner_b = oapply(d_nest_b, (b=OpenCAModel(coin(:c)),))
+    outer_ab = oapply(d_nest_a, (a=OpenCAModel(inner_b),))
+    raw_u = solve(CAProblem(coin(:c), (), 1; space, seed=4)).u[end]
+    aa_u = solve(CAProblem(outer_aa, (), 1; space, seed=4)).u[end]
+    ba_u = solve(CAProblem(outer_ba, (), 1; space, seed=4)).u[end]
+    ab_u = solve(CAProblem(outer_ab, (), 1; space, seed=4)).u[end]
+    @test aa_u != raw_u
+    @test ba_u != ab_u
+
+    # dangling outer junction attached to no box raises ArgumentError
+    d_dangle = @relation (x, ghost) begin
+        a(x)
+    end
+    @test_throws ArgumentError oapply(d_dangle, (a=OpenCAModel(inc),))
 end

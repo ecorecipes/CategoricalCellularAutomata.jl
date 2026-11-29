@@ -400,6 +400,113 @@
                                                 states=bit(), space=GraphSpace(3, [(1, 2)]))
     end
 
+    @testset "non-periodic boundaries: composition and sliding quotients" begin
+        # 1. Composing sliding block maps on Reflecting(): raw offset addition (-1)+(-1)=-2 reads
+        #    reflect(1 - 2) = 2 instead of reflect(reflect(1 - 1) - 1) = 1.
+        shl = SlidingBlockMap(rule(90), rule(90), (c, n) -> n[1], Offsets((-1,)))
+        shr = SlidingBlockMap(rule(90), rule(90), (c, n) -> n[1], Offsets((1,)))
+        refl = Grid(5; boundary=Reflecting())
+        const0 = Grid(5; boundary=Constant(0))
+        u_r = [1, 0, 1, 0, 0]
+        twice_l = compose(shl, shl)
+        @test pushforward(twice_l, u_r, refl) ==
+              pushforward(shl, pushforward(shl, u_r, refl), refl) == [1, 1, 1, 0, 1]
+        @test pushforward(compose(twice_l, shl), u_r, refl) ==
+              pushforward(shl, pushforward(twice_l, u_r, refl), refl)
+
+        # 2. Composing sliding block maps on Constant(0): (+1)+(-1)=0 would re-enter the grid
+        #    at cell 1 instead of reading Constant(0) outside the left edge.
+        u_ones = [1, 1, 1, 1, 1]
+        lr = compose(shr, shl)
+        @test pushforward(lr, u_ones, const0) ==
+              pushforward(shl, pushforward(shr, u_ones, const0), const0) == [0, 1, 1, 1, 1]
+        # ModelMap followed by SlidingBlockMap on Constant(0): f.h must not be applied to the
+        # boundary constant of g's domain.
+        flip = ModelMap(rule(90), rule(90), c -> 1 - c; parameters=identity)
+        u_zeros = [0, 0, 0, 0, 0]
+        @test pushforward(compose(flip, shl), u_zeros, const0) ==
+              pushforward(shl, pushforward(flip, u_zeros), const0) == [0, 1, 1, 1, 1]
+
+        # 3. is_model_map on non-periodic space for composed sliding maps (identity rule)
+        id_mod = CAModel(LocalRule((c, nbrs, ctx) -> c, Offsets((-1,), (1,))); name=:id_mod,
+                         states=bit())
+        shl_id = SlidingBlockMap(id_mod, id_mod, (c, n) -> n[1], Offsets((-1,)))
+        shr_id = SlidingBlockMap(id_mod, id_mod, (c, n) -> n[1], Offsets((1,)))
+        @test is_model_map(compose(shl_id, shl_id); space=refl, contexts=5)
+        @test is_model_map(compose(shr_id, shl_id); space=const0, contexts=5)
+
+        # 4. Sliding quotient on Reflecting() and Constant(0) where the rule reads a NEIGHBOUR'S
+        #    rebuilt layer `nbrs[1].b` and `nbrs[2].b` (which _window_sum gets wrong at edges).
+        pair_states = [StateVariable(:a, 0; domain=(0, 1)),
+                       StateVariable(:b, 0; domain=(0, 1))]
+        edge_pairs = CAModel(LocalRule((c, nbrs, ctx) -> begin
+                                           a = xor(nbrs[1].b, nbrs[2].b)
+                                           (a=a, b=c.b)
+                                       end, Offsets((-1,), (1,))); name=:edge_pairs,
+                             states=pair_states)
+        q_edge = quotient(edge_pairs, c -> c.a, (a, nbrs) -> (a=a, b=nbrs[1]),
+                          Offsets((1,));
+                          states=bit(), dims=1)
+        # Consistent initial state on Reflecting(): cell 5's right neighbour reflects to cell 5
+        a_r = [1, 0, 1, 0, 0]
+        b_r = [0, 1, 0, 0, 0]
+        p_refl = CAProblem(edge_pairs, (a=a_r, b=b_r), 1; space=refl)
+        @test is_model_map(q_edge, p_refl)
+        @test solve(pushforward(q_edge, p_refl); backend=ReferenceBackend()).u ==
+              solve(pushforward(q_edge, p_refl)).u
+        # Consistent initial state on Constant(0): cell 5's right neighbour is 0
+        a_c = [1, 0, 1, 0, 1]
+        b_c = [0, 1, 0, 1, 0]
+        p_const = CAProblem(edge_pairs, (a=a_c, b=b_c), 1; space=const0)
+        @test is_model_map(q_edge, p_const)
+        @test solve(pushforward(q_edge, p_const); backend=ReferenceBackend()).u ==
+              solve(pushforward(q_edge, p_const)).u
+
+        # Multi-step invariant sliding quotient on Reflecting() where consistency is preserved
+        # (a_next = a, b_next = b with a stochastic read of nbrs[1].b and nbrs[2].b)
+        const_refl = CAModel(LocalRule((c, nbrs, ctx) -> begin
+                                           # flip cell if neighbour's b disagrees with its own a
+                                           (a=c.a, b=c.b)
+                                       end, Offsets((-1,), (1,))); name=:const_refl,
+                             states=pair_states)
+        # Better: a 2-layer model where layer `s` = right neighbour's static `mask` layer,
+        # and `x` evolves reading `nbrs[1].s` and `nbrs[2].s`!
+        static_states = [StateVariable(:x, 0; domain=(0, 1)),
+                         StateVariable(:m, 0; domain=(0, 1)),
+                         StateVariable(:mr, 0; domain=(0, 1))]
+        nbr_rebuilt = CAModel(LocalRule((c, nbrs, ctx) -> begin
+                                            x = xor(c.x, nbrs[1].mr, nbrs[2].mr,
+                                                    Int(uniform(ctx, 1) < 0.3))
+                                            (x=x, m=c.m, mr=c.mr)
+                                        end, Offsets((-1,), (1,))); name=:nbr_rebuilt,
+                              states=static_states)
+        q_mr = forget_layers(nbr_rebuilt, :mr;
+                             rebuild=(c, nbrs) -> (; mr=nbrs[1].m),
+                             window=Offsets((1,)), dims=1)
+        m_vec = [1, 0, 1, 1, 0, 1]
+        for sp in (Grid(6; boundary=Reflecting()), Grid(6; boundary=Constant(0)))
+            mr_vec = [i < 6 ? m_vec[i + 1] :
+                      (sp.boundaries[1] isa Reflecting ? m_vec[6] : 0) for i in 1:6]
+            u0_mr = (x=rand(rng, 0:1, 6), m=m_vec, mr=mr_vec)
+            pr_mr = CAProblem(nbr_rebuilt, u0_mr, 15; space=sp, seed=42)
+            @test is_model_map(q_mr, pr_mr)
+            @test is_model_map(q_mr, pr_mr; alg=RandomSequential())
+            @test solve(pushforward(q_mr, pr_mr); backend=ReferenceBackend()).u ==
+                  solve(pushforward(q_mr, pr_mr)).u
+        end
+
+        # 5. Sections are preserved across SlidingBlockMap / ModelMap composition
+        m_id = id(q_mr.codom)
+        comp_sec = compose(q_mr, m_id)
+        @test comp_sec.section !== nothing
+        @test CategoricalCellularAutomata._lift_state(comp_sec,
+                                                      (x=[0, 1, 0, 1, 0, 1], m=m_vec),
+                                                      Grid(6; boundary=Reflecting())) ==
+              CategoricalCellularAutomata._lift_state(q_mr,
+                                                      (x=[0, 1, 0, 1, 0, 1], m=m_vec),
+                                                      Grid(6; boundary=Reflecting()))
+    end
+
     @testset "callbacks and refusals" begin
         f = kink(126, 18)
         prob = CAProblem(rule(126), (; x=bits(16)), 6; space=Torus(16),

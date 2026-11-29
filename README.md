@@ -47,15 +47,17 @@ Part of the ecorecipes cellular-automata ecosystem: `CellularAutomataCore.jl` �
   can see what lies between cells: the boundaries of rule 126 are rule 18, and those of a voter model move on two
   cells' coins. A section can read neighbours too (`quotient(model, h, section, window)`,
   `forget_layers(...; rebuild, window)`), so a layer that a cell can work out from its neighbours can go.
-- **Formal proofs**: a Lean 4 / Mathlib library in [`proofs/`](proofs/README.md) proves, for any group and
-  alphabet, the laws the test suite checks numerically: shifts and pullbacks, equivariance and equality at
-  the identity, composition and pairing, the cartesian monoidal category of cellular automata,
-  Curtis–Hedlund–Lyndon (with the finite-group converse), linear automata composing as group-algebra
-  products, factorisation of generalised automata and pullback commuting with local rules, gluing
-  (configurations of a glued space form a limit; a landscape's step on a patch is the patch's step), and
-  problems moved along maps of spaces running the pullback of the original run, and the category of
-  models whose maps send runs to runs, on which moving along a map of spaces is a functor, and quotients of
-  models with their universal property, callbacks included.
+- **Formal proofs**: a Lean 4 / Mathlib library in [`proofs/`](proofs/README.md) proves the laws the test
+  suite checks numerically: its core algebraic results (`Configurations`, `CellularAutomata`, `Category`,
+  `CurtisHedlundLyndon`, `Linear`, `Generalized`) hold for any monoid `[Monoid G]` (strictly stronger than
+  groups) and any alphabet (with `Linear` over any `[CommSemiring R]`). This covers shifts and pullbacks,
+  equivariance and equality at the identity, composition and pairing, the cartesian monoidal category of
+  cellular automata, Curtis–Hedlund–Lyndon (with the finite-monoid converse), linear automata composing as
+  monoid-algebra products, factorisation of generalised automata and pullback commuting with local rules,
+  gluing (configurations of a glued space form a limit; a landscape's step on a patch is the patch's step),
+  problems moved along maps of spaces running the pullback of the original run, and the category of models
+  whose maps send runs to runs, on which moving along a map of spaces is a functor, and quotients of models
+  with their universal property, callbacks included.
 
 ## Quick Start
 

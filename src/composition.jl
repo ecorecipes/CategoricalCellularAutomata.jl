@@ -51,12 +51,14 @@ struct _Box{R}
     all::Bool                     # on a graph: every neighbour, in the graph's order
     single::Bool                  # a one-layer model has scalar cells
     seedmix::UInt64
+    shared::Bool                  # whether to reuse the composite's seed unmodified
 end
 
 # The composite local rule: each box sees its own view of the cell and its neighbours, its own
 # parameters and its own random numbers, and writes the layers it owns.
 struct _ComposedRule{B<:Tuple}
     boxes::B
+    single::Bool                  # true when the composite itself has one layer (scalar cells)
 end
 
 # The core shows a rule by its function's name.
@@ -66,22 +68,32 @@ Base.nameof(r::_ComposedRule) = Symbol(join((b.name for b in r.boxes), " + "))
     box.single && return getfield(cell, only(box.targets))
     return NamedTuple{Tuple(box.layers)}(Tuple(getfield(cell, k) for k in box.targets))
 end
+@inline function _view_scalar(box::_Box, cell)
+    box.single && return cell
+    return NamedTuple{Tuple(box.layers)}(ntuple(_ -> cell, length(box.layers)))
+end
 
 function (r::_ComposedRule)(cell, nbrs, ctx)
     out = cell
     for box in r.boxes
-        view = _view(box, cell)
-        nb = box.all ? Tuple(_view(box, n) for n in nbrs) :
-             Tuple(_view(box, nbrs[i]) for i in box.neighbours)
+        view = r.single ? _view_scalar(box, cell) : _view(box, cell)
+        nb = if r.single
+            box.all ? Tuple(_view_scalar(box, n) for n in nbrs) :
+            Tuple(_view_scalar(box, nbrs[i]) for i in box.neighbours)
+        else
+            box.all ? Tuple(_view(box, n) for n in nbrs) :
+            Tuple(_view(box, nbrs[i]) for i in box.neighbours)
+        end
         p = ctx.p isa NamedTuple && haskey(ctx.p, box.name) ? getfield(ctx.p, box.name) :
             ctx.p
-        bctx = CAC.CellContext(p, ctx.index, ctx.t, ctx.cellid, ctx.seed ⊻ box.seedmix,
+        seed = box.shared ? ctx.seed : hash(box.seedmix, ctx.seed)
+        bctx = CAC.CellContext(p, ctx.index, ctx.t, ctx.cellid, seed,
                                ctx.covariates, ctx.fields)
         new = CAC.local_rule(box.rule, view, nb, bctx)
         for (k, layer) in enumerate(box.layers)
             box.owned[k] || continue
             v = box.single ? new : getfield(new, layer)
-            out = merge(out, NamedTuple{(box.targets[k],)}((v,)))
+            out = r.single ? v : merge(out, NamedTuple{(box.targets[k],)}((v,)))
         end
     end
     return out
@@ -97,26 +109,31 @@ for each box of the diagram, as a vector in the diagram's order or a
 Catlab's `oapply`.)
 
 The ports of each box are matched, in order, to the junctions its ports attach
-to, and every junction becomes one state layer of the composite, named after
-the junction's variable. Layers a box does not expose become layers of their
-own, named `box_layer`. Each layer is updated by the one box that owns it:
-the box that exposes it without listing it in `reads`. Two owners raise
-[`LayerConflictError`](@ref); a layer without one keeps its state. All boxes
-update synchronously from the same state, so the composite is the pairing of
-the boxes' updates, and its neighbourhood is the union of theirs.
+to, and every junction attached to a box becomes one state layer of the
+composite, named after the junction's variable. Layers a box does not expose
+become layers of their own, named `box_layer`. This returns a closed `CAModel`
+holding all such layers rather than an `OpenCAModel` restricted to outer ports;
+wrap the result in [`OpenCAModel`](@ref) to expose ports for further nested
+composition. Any outer junction attached to no box raises `ArgumentError`. Each
+layer is updated by the one box that owns it: the box that exposes it without
+listing it in `reads`. Two owners raise [`LayerConflictError`](@ref); a layer
+without one keeps its state. All boxes update synchronously from the same state,
+so the composite is the pairing of the boxes' updates, and its neighbourhood is
+the union of theirs.
 
 The composite's parameters are the boxes' default parameters, one
 `NamedTuple` per box, named after the box. Its kernel fields and covariates
-are the union of the boxes'. Each box draws its own random numbers, from a
-seed derived from its name, unless `shared_randomness=true`, in which case
-boxes that use the same draw numbers see the same uniforms. Every box's rule
-must name its neighbourhood (`Moore`, `VonNeumann`, `Hexagonal`, `Offsets`,
+are the union of the boxes'. Each box draws its own random numbers from an
+order-preserving hash of its name and the problem seed (`hash(hash(name), seed)`),
+unless `shared_randomness=true`, in which case boxes receive the problem seed
+unmodified and draw the same uniforms for the same draw numbers. Every box's
+rule must name its neighbourhood (`Moore`, `VonNeumann`, `Hexagonal`, `Offsets`,
 ...), which is resolved on `space`, a CellularAutomataCore space of the kind the
 composite will run on (a hexagonal grid for `Hexagonal` neighbourhoods; only
 its shape matters, not its size), or, if `space` is `nothing`, on a square
 lattice of `dims` dimensions. On a `GraphSpace` every box must read
 `GraphNeighbours()`, and the composite does too. The composite must have at
-least two layers.
+least one layer.
 """
 function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Integer=2,
                 space=nothing, name::Symbol=:composite, shared_randomness::Bool=false)
@@ -132,12 +149,15 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
     owners = Dict{Symbol,Vector{Symbol}}()
     declared = Dict{Symbol,CAC.StateVariable}()
     order = Symbol[]
+    attached_junctions = Set{Int}()
     for (b, open) in enumerate(boxes)
         ps = ports(d, b)
         length(ps) == length(open.ports) ||
             throw(ArgumentError("box $(boxnames[b]) has $(length(ps)) ports, but its model exposes $(length(open.ports))"))
         for (port, layer) in zip(ps, open.ports)
-            target[(b, layer)] = variables[subpart(d, port, :junction)]
+            j = subpart(d, port, :junction)
+            push!(attached_junctions, j)
+            target[(b, layer)] = variables[j]
         end
         for s in CAC.states(open.model)
             t = get!(target, (b, s.name), Symbol(boxnames[b], :_, s.name))
@@ -152,11 +172,15 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
             (owns || !haskey(declared, t)) && (declared[t] = s)
         end
     end
+    for j in subpart(d, :outer_junction)
+        j in attached_junctions ||
+            throw(ArgumentError("outer junction $(variables[j]) is attached to no box"))
+    end
     for (t, os) in owners
         length(os) > 1 && throw(LayerConflictError(t, os))
     end
-    length(order) >= 2 ||
-        throw(ArgumentError("a composite needs at least two layers, got $(length(order))"))
+    length(order) >= 1 ||
+        throw(ArgumentError("a composite needs at least one layer, got $(length(order))"))
 
     # the union neighbourhood, resolved on a lattice of the given shape large enough for any
     # radius in use (on a graph, every box reads all neighbours)
@@ -181,11 +205,11 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
         targets = [target[(b, l)] for l in layers]
         owned = [!(l in open.reads) for l in layers]
         nbrs = graph ? Int[] : Vector{Int}(_positions(offsets_of[b], union_offsets))
-        mix = shared_randomness ? UInt64(0) : hash(boxnames[b])
+        mix = hash(boxnames[b])
         return _Box(boxnames[b], open.model.rule, layers, targets, owned, nbrs, graph,
-                    length(layers) == 1, mix)
+                    length(layers) == 1, mix, shared_randomness)
     end
-    rule = CAC.LocalRule(_ComposedRule(Tuple(prepared)),
+    rule = CAC.LocalRule(_ComposedRule(Tuple(prepared), length(order) == 1),
                          graph ? CAC.GraphNeighbours() : CAC.Offsets(union_offsets))
 
     parameters = [CAC.Parameter(boxnames[b], CAC.defaults(open.model))

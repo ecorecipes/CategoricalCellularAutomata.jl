@@ -81,6 +81,7 @@ local_map(τ::CellularAutomaton) = τ.rule
 
 function (τ::CellularAutomaton)(x::Configuration)
     G = τ.group
+    G === nothing && return Configuration(_ -> (), x.group)
     x.group == G || throw(GroupMismatchError("applying a cellular automaton", G, x.group))
     S = τ.memory
     return Configuration(g -> τ.rule(Tuple(x[mul(G, s, g)] for s in S)), G)
@@ -100,7 +101,11 @@ function Base.:^(τ::CellularAutomaton, n::Integer)
 end
 
 function Base.show(io::IO, τ::CellularAutomaton)
-    print(io, "CellularAutomaton over ", τ.group, " with memory set ", τ.memory, ": ")
+    if τ.group === nothing
+        print(io, "CellularAutomaton (unit): ")
+    else
+        print(io, "CellularAutomaton over ", τ.group, " with memory set ", τ.memory, ": ")
+    end
     _show_shift(io, τ.dom)
     print(io, " → ")
     return _show_shift(io, τ.codom)

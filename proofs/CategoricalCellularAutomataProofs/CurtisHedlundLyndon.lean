@@ -8,11 +8,11 @@ import Mathlib.Data.Fintype.Basic
 The package decides whether a map of configurations is a cellular automaton
 (`is_equivariant`, `cellular_automaton`, `minimal_neighbourhood`) by checking that it commutes
 with the shifts and that its value at the identity depends on finitely many cells. This file
-proves that test correct, in the uniform form that needs no topology: over any group, a map of
-configurations (into a nonempty alphabet) is a cellular automaton exactly when it commutes
+proves that test correct, in the uniform form that needs no topology: over any monoid, a map of
+configurations (from a nonempty domain alphabet) is a cellular automaton exactly when it commutes
 with the shifts and its value at the identity depends only on the cells of some finite set.
-Over a finite group the second condition always holds, so a map is a cellular automaton
-exactly when it commutes with the shifts, with the whole group as a memory set.
+Over a finite monoid the second condition always holds, so a map is a cellular automaton
+exactly when it commutes with the shifts, with the whole monoid as a memory set.
 -/
 
 namespace CategoricalCellularAutomataProofs
@@ -36,8 +36,8 @@ theorem IsCA.exists_localAt [DecidableEq G] {f : Config G A → Config G B} (hf 
   funext i
   exact h (S i) (Finset.mem_image_of_mem S (Finset.mem_univ i))
 
-/-- **Curtis–Hedlund–Lyndon (uniform form).** Over any group, a map of configurations into
-a nonempty alphabet is a cellular automaton exactly when it commutes with the shifts and its
+/-- **Curtis–Hedlund–Lyndon (uniform form).** Over any monoid, a map of configurations from
+a nonempty domain alphabet is a cellular automaton exactly when it commutes with the shifts and its
 value at the identity depends only on a finite set of cells; that set is then a memory set. -/
 theorem isCA_iff_shift_comm_and_local [DecidableEq G] [Nonempty A]
     (f : Config G A → Config G B) :

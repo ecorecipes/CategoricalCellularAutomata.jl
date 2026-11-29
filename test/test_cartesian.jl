@@ -113,10 +113,54 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
         @test_throws DomainMismatchError CellularAutomaton(G, [0], p -> :a; dom=A, codom=B)^2
         @test_throws ArgumentError CellularAutomaton(G, [0, 7], only; dom=A)
         @test_throws ArgumentError CellularAutomaton(G, [1, 1], only; dom=A)
-        @test_throws ArgumentError id(munit())
         @test occursin("CyclicGroup(5) and CyclicGroup(6)",
                        sprint(showerror, GroupMismatchError("x", G, H)))
         @test occursin("expected", sprint(showerror, DomainMismatchError("x", 1, 2)))
+    end
+
+    @testset "unit object munit() cartesian laws" begin
+        I = munit()
+        u = id(I)
+        @test dom(u) == I && codom(u) == I
+        @test mcopy(I) == u && delete(I) == u && braid(I, I) == u
+        @test proj1(I, I) == u && proj2(I, I) == u
+        @test compose(u, u) == u && otimes(u, u) == u && pair(u, u) == u
+        @test u^3 == u
+        @test occursin("munit()", sprint(show, u))
+
+        G = CyclicGroup(7)
+        X, Y = FullShift(A, G), FullShift(B, G)
+        XY = otimes(X, Y)
+        f = random_ca(rng, G, [6, 0, 1], A, B)
+        # 1-factor and multi-factor unit projections, braidings, deletions and monoidal units
+        for W in (X, XY)
+            @test proj1(I, W) == delete(W)
+            @test proj2(W, I) == delete(W)
+            @test proj1(W, I) == id(W)
+            @test proj2(I, W) == id(W)
+            @test braid(I, W) == id(W) && braid(W, I) == id(W)
+            @test compose(delete(W), u) == delete(W)
+            @test compose(mcopy(W), otimes(delete(W), id(W))) == id(W)
+            @test compose(mcopy(W), otimes(id(W), delete(W))) == id(W)
+        end
+        @test otimes(u, f) == f && otimes(f, u) == f
+        @test otimes(delete(X), id(Y)) == proj2(X, Y)
+        @test otimes(id(X), delete(Y)) == proj1(X, Y)
+        @test otimes(delete(X), delete(Y)) == delete(XY)
+        @test u(Configuration(G, fill((), shape(G)))) ==
+              Configuration(G, fill((), shape(G)))
+
+        # wiring diagram discarding its input (evaluates to munit() codomain)
+        pres_drop = @present PDrop(FreeCartesianCategory) begin
+            X::Ob
+            f::Hom(X, X)
+        end
+        d_drop = @program pres_drop (x::X) begin
+            y = f(x)
+            return ()
+        end
+        r90 = CellularAutomaton(G, [6, 1], p -> xor(p...); dom=A)
+        @test realize(d_drop, pres_drop; X, f=r90) == delete(X)
     end
 
     @testset "wiring diagrams" begin
