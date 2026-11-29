@@ -76,18 +76,15 @@ solve(CAProblem(life^2, rand(Int8[0, 1], 64, 64), 10))          # two Life steps
 
 ## Installation
 
-The ecosystem packages are not registered, and this package finds its siblings through `[sources]` paths, so
-clone them side by side:
+The ecosystem packages are not registered. `CellularAutomataCore.jl` is resolved
+automatically via `[sources]`:
 
-```sh
-mkdir -p ca && cd ca
-git clone https://github.com/ecorecipes/CellularAutomataCore.jl
-git clone https://github.com/ecorecipes/CategoricalCellularAutomata.jl
-cd CategoricalCellularAutomata.jl
-julia --project -e 'using Pkg; Pkg.instantiate()'
+```julia
+using Pkg
+Pkg.add(url="https://github.com/ecorecipes/CategoricalCellularAutomata.jl")
 ```
 
-Requires Julia ≥ 1.12.
+Requires Julia ≥ 1.13.
 
 ## Vignettes
 

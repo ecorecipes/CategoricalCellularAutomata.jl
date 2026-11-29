@@ -8,14 +8,14 @@ Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
 CellularAutomataCore = "a487d8a1-ae30-4227-807a-1df2ba951c8b"
 
 [sources]
-CellularAutomataCore = {path = "../CellularAutomataCore.jl"}
+CellularAutomataCore = {url = "https://github.com/ecorecipes/CellularAutomataCore.jl"}
 
 [compat]
 Catlab = "0.17"
 CellularAutomataCore = "0.1"
 Test = "1"
 Random = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"

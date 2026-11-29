@@ -63,7 +63,7 @@ _is_periodic(::CAC.AbstractSpace) = false
 
 function _window_of(f::SlidingBlockMap, space)
     f.window === nothing && return ()
-    return CAC._offsets_of(CAC._resolve(f.window, space))
+    return CAC.offsets_of(CAC.resolve_neighbourhood(f.window, space))
 end
 
 # Constant boundary value of `space` on axis `out`, converted to the cell layout of model `m`.
@@ -84,12 +84,12 @@ end
 
 function _cell_neighbour_states(m::CAC.CAModel, space::CAC.Lattice, arr, I, offs)
     return map(offs) do o
-        J, out = CAC._boundary_lookup(space, I + o)
+        J, out = CAC.boundary_lookup(space, I + o)
         return out == 0 ? arr[J] : _model_boundary_const(m, space, out)
     end
 end
 function _cell_neighbour_states(::CAC.CAModel, space::CAC.GraphSpace, arr, i, offs)
-    return CAC._neighbour_states(space, arr, i, offs)
+    return CAC.neighbour_states(space, arr, i, offs)
 end
 
 # Reading a composite's window: on periodic lattices `_window_sum` flattens the two windows into one
@@ -173,15 +173,15 @@ function pushforward(f::SlidingBlockMap, u, space::CAC.AbstractSpace)
                pushforward(f.h.second, mid, space)
     end
     offs = _window_of(f, space)
-    cells = map(I -> f.h(CAC._read(u, I), CAC._neighbour_states(space, u, I, offs)),
+    cells = map(I -> f.h(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
                 collect(CAC.cells(space)))
     return _from_cell_values(f.codom, cells)
 end
 
 _state_down(f::SlidingBlockMap, u, space) = pushforward(f, u, space)
 function _lift_with(dom::CAC.CAModel, section, section_window, u, space::CAC.AbstractSpace)
-    offs = CAC._offsets_of(CAC._resolve(section_window, space))
-    cells = map(I -> section(CAC._read(u, I), CAC._neighbour_states(space, u, I, offs)),
+    offs = CAC.offsets_of(CAC.resolve_neighbourhood(section_window, space))
+    cells = map(I -> section(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
                 collect(CAC.cells(space)))
     return _from_cell_values(dom, cells)
 end
@@ -214,7 +214,7 @@ end
 function _reads(space::CAC.Lattice, offs, I)
     around = [I]
     for o in offs
-        J, out = CAC._boundary_lookup(space, I + o)
+        J, out = CAC.boundary_lookup(space, I + o)
         out == 0 && push!(around, J)
     end
     return unique(around)
@@ -236,7 +236,7 @@ function _rule_offsets(m::CAC.CAModel, space)
     n = CAC.neighbourhood(m.rule)
     n === nothing &&
         throw(ArgumentError("the rule of $(m.name) must name its neighbourhood to be checked"))
-    return CAC._offsets_of(CAC._resolve(n, space))
+    return CAC.offsets_of(CAC.resolve_neighbourhood(n, space))
 end
 
 # Exact cells read by a (possibly composed) sliding map or sliding quotient rule on `space`.
@@ -255,8 +255,9 @@ end
 
 function _reads_rule(m::CAC.CAModel, space, C)
     if m.rule isa _SlidingQuotientRule && !_is_periodic(space)
-        dom_offs = CAC._offsets_of(CAC._resolve(CAC.neighbourhood(m.rule.rule), space))
-        sec_offs = CAC._offsets_of(CAC._resolve(m.rule.section_window, space))
+        dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(m.rule.rule),
+                                                            space))
+        sec_offs = CAC.offsets_of(CAC.resolve_neighbourhood(m.rule.section_window, space))
         return unique(reduce(vcat,
                              (_reads(space, sec_offs, J)
                               for J in _reads(space, dom_offs, C))))
@@ -272,7 +273,7 @@ function _eval_map_cell(f::SlidingBlockMap, space::CAC.AbstractSpace, arr, C)
             [_eval_map_cell(f.h.first, space, arr, J) for J in space.neighbours[C]]
         else
             map(offs) do o
-                J, out = CAC._boundary_lookup(space, C + o)
+                J, out = CAC.boundary_lookup(space, C + o)
                 return out == 0 ? _eval_map_cell(f.h.first, space, arr, J) :
                        _model_boundary_const(f.h.second.dom, space, out)
             end
@@ -286,7 +287,7 @@ function _eval_map_cell(f::SlidingBlockMap, space::CAC.AbstractSpace, arr, C)
             [eval1(J) for J in space.neighbours[C]]
         else
             map(offs) do o
-                J, out = CAC._boundary_lookup(space, C + o)
+                J, out = CAC.boundary_lookup(space, C + o)
                 return out == 0 ? eval1(J) :
                        _model_boundary_const(f.h.second.dom, space, out)
             end
@@ -303,12 +304,13 @@ end
 function _eval_rule_cell(m::CAC.CAModel, space::CAC.AbstractSpace, arr, C, ctx)
     if m.rule isa _SlidingQuotientRule && !_is_periodic(space)
         r = m.rule
-        dom_offs = CAC._offsets_of(CAC._resolve(CAC.neighbourhood(r.rule), space))
-        sec_offs = CAC._offsets_of(CAC._resolve(r.section_window, space))
+        dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule),
+                                                            space))
+        sec_offs = CAC.offsets_of(CAC.resolve_neighbourhood(r.section_window, space))
         lift(J) = r.f(arr[J], _cell_neighbour_states(m, space, arr, J, sec_offs))
         c_lifted = lift(C)
         nbrs_lifted = map(dom_offs) do a
-            J, out = CAC._boundary_lookup(space, C + a)
+            J, out = CAC.boundary_lookup(space, C + a)
             return out == 0 ? lift(J) : _model_boundary_const(r.dom, space, out)
         end
         return r.h(CAC.local_rule(r.rule, c_lifted, nbrs_lifted, ctx))
@@ -568,33 +570,34 @@ function CAC.allocate_state(b::CAC.ArrayBackend,
                             prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
     _is_periodic(prob.space) &&
         return invoke(CAC.allocate_state, Tuple{CAC.ArrayBackend,Any,Any}, b, prob, scheme)
-    return _SlidingQuotientState(CAC._copy_state(prob.u0), CAC._copy_state(prob.u0))
+    return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
 end
-function CAC.allocate_state(::CAC.ReferenceBackend,
+function CAC.allocate_state(b::CAC.ReferenceBackend,
                             prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
-    _is_periodic(prob.space) && return CAC._plain_state(prob)
-    return _SlidingQuotientState(CAC._copy_state(prob.u0), CAC._copy_state(prob.u0))
+    _is_periodic(prob.space) &&
+        return invoke(CAC.allocate_state, Tuple{CAC.ReferenceBackend,Any,Any}, b, prob,
+                      scheme)
+    return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
 end
 
 function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},
                       st::_SlidingQuotientState,
                       prob::CAC.CAProblem{<:_SlidingQuotientRule},
-                      scheme::CAC._GatedScheme, params, t)
+                      scheme::CAC.GatedScheme, params, t)
     r = prob.rule
     space = prob.space
-    dom_offs = CAC._offsets_of(CAC._resolve(CAC.neighbourhood(r.rule), space))
-    env = CAC._env(prob, params, (;))
-    for gate in CAC._gates(scheme)
+    dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule), space))
+    for gate in CAC.sweep_gates(scheme)
         lifted = _lift_with(r.dom, r.f, r.section_window, st.cur, space)
         for (id, I) in enumerate(CAC.cells(space))
-            ctx = CAC._context(env, I, t, id)
-            if CAC._masked(env.mask, I) || !CAC._gate_open(gate, ctx, I)
-                CAC._write!(st.next, I, CAC._read(st.cur, I))
+            ctx = CAC.cell_context(prob, params, I, t, id)
+            if CAC.is_masked(prob, I) || !CAC.gate_open(gate, ctx, I)
+                CAC.write_cell!(st.next, I, CAC.read_cell(st.cur, I))
             else
-                c_lifted = CAC._read(lifted, I)
-                nbrs_lifted = CAC._neighbour_states(space, lifted, I, dom_offs)
+                c_lifted = CAC.read_cell(lifted, I)
+                nbrs_lifted = CAC.neighbour_states(space, lifted, I, dom_offs)
                 out = r.h(CAC.local_rule(r.rule, c_lifted, nbrs_lifted, ctx))
-                CAC._write!(st.next, I, CAC._convert_cell(st.next, out))
+                CAC.write_cell!(st.next, I, CAC.convert_cell(st.next, out))
             end
         end
         st.cur, st.next = st.next, st.cur
@@ -608,38 +611,38 @@ function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},
                       ::CAC.RandomSequential, params, t)
     r = prob.rule
     space = prob.space
-    dom_offs = CAC._offsets_of(CAC._resolve(CAC.neighbourhood(r.rule), space))
-    sec_offs = CAC._offsets_of(CAC._resolve(r.section_window, space))
-    env = CAC._env(prob, params, (;))
+    dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule), space))
+    sec_offs = CAC.offsets_of(CAC.resolve_neighbourhood(r.section_window, space))
     all_cells = vec(collect(CAC.cells(space)))
-    keys = [CAC._uniform(prob.seed, id, t, 0xffffffff) for id in eachindex(all_cells)]
     u = st.cur
-    lift(J) = r.f(CAC._read(u, J), CAC._neighbour_states(space, u, J, sec_offs))
-    for id in sortperm(keys)
+    lift(J) = r.f(CAC.read_cell(u, J), CAC.neighbour_states(space, u, J, sec_offs))
+    for id in CAC.visit_order(prob, t)
         I = all_cells[id]
-        CAC._masked(env.mask, I) && continue
-        ctx = CAC._context(env, I, t, id)
+        CAC.is_masked(prob, I) && continue
+        ctx = CAC.cell_context(prob, params, I, t, id)
         c_lifted = lift(I)
         nbrs_lifted = map(dom_offs) do a
-            J, out = CAC._boundary_lookup(space, I + a)
+            J, out = CAC.boundary_lookup(space, I + a)
             return out == 0 ? lift(J) : _model_boundary_const(r.dom, space, out)
         end
         out = r.h(CAC.local_rule(r.rule, c_lifted, nbrs_lifted, ctx))
-        CAC._write!(u, I, CAC._convert_cell(u, out))
+        CAC.write_cell!(u, I, CAC.convert_cell(u, out))
     end
     return nothing
 end
 
 function CAC.current_state(::CAC.AbstractBackend, st::_SlidingQuotientState)
-    return CAC._copy_state(st.cur)
+    return CAC.copy_state(st.cur)
 end
 function CAC.set_state!(::CAC.AbstractBackend, st::_SlidingQuotientState, u)
-    CAC._copy_into!(st.cur, u)
+    CAC.copy_state!(st.cur, u)
     return nothing
 end
-CAC.read_cell(::CAC.AbstractBackend, st::_SlidingQuotientState, I) = CAC._read(st.cur, I)
+function CAC.read_cell(::CAC.AbstractBackend, st::_SlidingQuotientState, I)
+    return CAC.read_cell(st.cur, I)
+end
 function CAC.write_cell!(::CAC.AbstractBackend, st::_SlidingQuotientState, I, v)
-    return CAC._write!(st.cur, I, CAC._convert_cell(st.cur, v))
+    return CAC.write_cell!(st.cur, I, CAC.convert_cell(st.cur, v))
 end
 
 """
@@ -677,8 +680,8 @@ function quotient(model::CAC.CAModel, h, section, section_window::CAC.AbstractNe
     lattice isa CAC.Lattice ||
         throw(ArgumentError("a section that reads neighbours needs a lattice, whose offsets can be added; got $lattice"))
     reads = _rule_offsets(model, lattice)
-    window, at_centre, at_neighbours = _window_sum(CAC._offsets_of(CAC._resolve(section_window,
-                                                                                lattice)),
+    window, at_centre, at_neighbours = _window_sum(CAC.offsets_of(CAC.resolve_neighbourhood(section_window,
+                                                                                            lattice)),
                                                    reads)
     rule = _SlidingQuotientRule(model.rule, h, section, section_window, model, window,
                                 at_centre, at_neighbours)

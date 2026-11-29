@@ -459,7 +459,7 @@ function CAC.set_state!(::CAC.ArrayBackend, st::_WholeStepState, u)
     st.u = u isa NamedTuple ? map(copy, u) : copy(u)
     return nothing
 end
-function CAC._restart!(st::_WholeStepState, prob, p, t0)
+function CAC.restart_state!(st::_WholeStepState, prob, p, t0)
     CAC.reinit!(st.inner, _lift_state(prob.rule.map, st.u, prob.space); t0)
     st.u = _state_down(prob.rule.map, st.inner.u, prob.space)
     return nothing

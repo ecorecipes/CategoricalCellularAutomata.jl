@@ -73,7 +73,7 @@ _canon_pin(v::NamedTuple) = NamedTuple{Tuple(sort(collect(keys(v))))}(v)
 _canon_pin(v) = v
 
 # Convert a pinned Constant boundary value to match the cell layout of `sample`, matching
-# CellularAutomataCore._fill_value: partial NamedTuples fill unnamed layers with zero, and scalars
+# CellularAutomataCore.fill_value: partial NamedTuples fill unnamed layers with zero, and scalars
 # fill every layer of a NamedTuple cell.
 function _pinned_value(sample::NamedTuple{K}, v::NamedTuple) where {K}
     unknown = Tuple(k for k in keys(v) if !(k in K))
