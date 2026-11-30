@@ -92,7 +92,7 @@ group homomorphism, and their weak products over free products.
 GeneralizedCA
 factorize(::GeneralizedCA)
 pullback(::GroupHom, ::Configuration)
-pushforward(::Any, ::AbstractFiniteGroup)
+pushforward(::Any, ::Union{AbstractFiniteGroup, AbstractFiniteMonoid})
 Base.:(==)(::GeneralizedCA, ::GeneralizedCA)
 weak_product
 weak_projections
