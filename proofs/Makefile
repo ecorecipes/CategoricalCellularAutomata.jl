@@ -1,4 +1,4 @@
-.PHONY: build cache audit mdgen html pdf docs clean
+.PHONY: build cache audit shadows mdgen html pdf docs clean
 
 LIB := CategoricalCellularAutomataProofs
 TITLE := Formal Verification of CategoricalCellularAutomata.jl
@@ -12,9 +12,17 @@ cache:
 build:
 	lake build --wfail
 
-# Print the axioms used by every main theorem (only propext/Quot.sound/Classical.choice expected)
+# Print and check the axioms used by every main theorem (only propext/Quot.sound/Classical.choice expected)
 audit:
-	lake env lean Audit.lean
+	@mkdir -p .lake
+	@lake env lean Audit.lean > .lake/audit.log 2>&1 || { cat .lake/audit.log; exit 1; }
+	@cat .lake/audit.log
+	python3 scripts/audit.py .lake/audit.log
+
+# ShadowBench SA-PASS semantic-alignment shadows (arXiv:2608.29270v1)
+shadows:
+	lake build Shadows --wfail
+	python3 scripts/check_shadows.py
 
 # ---------------------------------------------------------------------------------------------
 # Documents: $(LIB).md (mdgen), $(LIB).html (pandoc) and $(LIB).pdf (pandoc + lualatex).

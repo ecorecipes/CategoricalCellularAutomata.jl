@@ -15,6 +15,8 @@ Over a finite monoid the second condition always holds, so a map is a cellular a
 exactly when it commutes with the shifts, with the whole monoid as a memory set.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 universe u

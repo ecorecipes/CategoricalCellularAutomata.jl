@@ -15,6 +15,8 @@ of the algebra is the identity, and a linear automaton is a cellular automaton w
 set is the support of its coefficients.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 universe u

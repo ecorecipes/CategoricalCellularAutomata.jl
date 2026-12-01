@@ -21,6 +21,7 @@ open CategoricalCellularAutomataProofs
 #print axioms ca_comp_shift
 #print axioms ca_pair
 -- Category.lean
+#print axioms isCA_ca
 #print axioms isCA_id
 #print axioms isCA_comp
 #print axioms IsCA.shift_comm
@@ -56,6 +57,8 @@ open CategoricalCellularAutomataProofs
 -- Spaces.lean
 #print axioms SpaceMap.step_pullback
 #print axioms SpaceMap.run_pullback
+#print axioms SpaceMap.ofSlotwise
+#print axioms SpaceMap.ofReversing
 -- Models.lean
 #print axioms ModelMap.step_map
 #print axioms ModelMap.run_map
@@ -79,6 +82,8 @@ open CategoricalCellularAutomataProofs
 #print axioms Lumping.runWith_wholeStep_quotient
 #print axioms Lumping.wholeStep_unique
 #print axioms Lumping.liftCallback_wholeStep
+#print axioms Lumping.h_step_lift
+#print axioms Lumping.step_congr
 #print axioms Lumping.wholeStep_descends
 #print axioms wholeStep_strictly_more
 #print axioms BlockMap.blockRun_map
@@ -92,6 +97,7 @@ open CategoricalCellularAutomataProofs
 #print axioms instCategorySlidingModels
 #print axioms ModelMap.slidingFunctor
 #print axioms ModelMap.toSliding_injective
+#print axioms kink_reads
 #print axioms kinkMap126
 #print axioms kinkMap126_not_cellwise
 #print axioms wallsMap

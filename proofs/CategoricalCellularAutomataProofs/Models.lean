@@ -21,6 +21,8 @@ between the categories of models on the two spaces (`SpaceMap.pullFunctor`): map
 and maps of spaces commute.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 open CategoryTheory

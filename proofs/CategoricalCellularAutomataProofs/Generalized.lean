@@ -18,6 +18,8 @@ This file proves the facts the Julia package relies on:
   the products `S i * φ(T j)` (the set `T_φ(S)` of `compose`).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 variable {G H K A B C : Type*} {I J : Type*}

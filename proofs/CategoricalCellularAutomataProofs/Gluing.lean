@@ -26,6 +26,8 @@ configuration (halo exchange), and the steps of patches whose interiors cover th
 determine the landscape's step.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 open CategoryTheory Limits

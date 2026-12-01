@@ -19,6 +19,8 @@ binary products into the cartesian monoidal structure, with all its coherence la
 associator, unitors and braiding are then the ones the package's strict products realise).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 open CategoryTheory Limits

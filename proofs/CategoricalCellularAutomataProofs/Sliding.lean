@@ -40,6 +40,8 @@ everywhere, and this is the only step that does (`SlidingLumping.stepQ_comm`,
 `SlidingLumping.stepQ_unique`).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 open CategoryTheory

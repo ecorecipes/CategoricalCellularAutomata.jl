@@ -18,6 +18,8 @@ drawing counter-based random numbers keyed by cell and step does) is a family
 such rule: no symmetry of the rule is needed.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 universe u

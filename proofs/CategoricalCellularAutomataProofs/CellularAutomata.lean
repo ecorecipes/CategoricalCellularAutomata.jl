@@ -16,6 +16,8 @@ cellular automata is one cellular automaton over the disjoint union of their mem
 (`pair`).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 variable {G A B C : Type*} {I J : Type*}

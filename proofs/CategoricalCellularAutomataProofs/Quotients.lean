@@ -36,6 +36,8 @@ feedback, the erased run agrees with the original on everything kept (`Lumping.e
 difference between the two disproves the map; agreement on one problem does not prove it.
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 open CategoryTheory

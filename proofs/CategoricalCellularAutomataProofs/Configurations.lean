@@ -9,6 +9,8 @@ left by `(g · x)(h) = x (h * g)` (`shift(x, g)`), and a homomorphism `φ : H �
 configuration over `G` back to one over `H` by precomposition (`pullback(φ, X)`).
 -/
 
+set_option autoImplicit false
+
 namespace CategoricalCellularAutomataProofs
 
 /-- A configuration over `G` with values in `A`: the state of a cellular automaton. -/

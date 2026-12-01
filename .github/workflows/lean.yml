@@ -34,3 +34,6 @@ jobs:
       - name: Audit theorem axioms
         working-directory: proofs
         run: make audit
+      - name: SA-PASS semantic alignment shadows
+        working-directory: proofs
+        run: make shadows

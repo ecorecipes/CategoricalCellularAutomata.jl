@@ -1,0 +1,67 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "CategoricalCellularAutomataProofs",
+  "claims": [
+    {
+      "id": "cca.shifts-pullbacks",
+      "module": "ShiftsAndPullbacks",
+      "shadows": 3,
+      "informal_claim": "Shifts form a left monoid action on configurations, pullbacks along monoid homomorphisms are contravariantly functorial, and pullback intertwines the shifts."
+    },
+    {
+      "id": "cca.ca-algebra",
+      "module": "CellularAutomataAlgebra",
+      "shadows": 4,
+      "informal_claim": "Cellular automata over any monoid are shift-equivariant, uniquely determined by evaluation at the identity, closed under identity and composition over product memory sets, and closed under pairing over disjoint unions."
+    },
+    {
+      "id": "cca.cartesian-category",
+      "module": "CartesianCategoryCA",
+      "shadows": 3,
+      "informal_claim": "Cellular automata over a monoid G form a cartesian category with binary product alphabets (A x B)^G and terminal one-letter alphabet."
+    },
+    {
+      "id": "cca.curtis-hedlund-lyndon",
+      "module": "CurtisHedlundLyndon",
+      "shadows": 3,
+      "informal_claim": "Over any monoid with nonempty alphabet, a configuration map is a cellular automaton if and only if it is shift-equivariant and finitely local at the identity; over a finite monoid, shift-equivariance alone is necessary and sufficient."
+    },
+    {
+      "id": "cca.linear-ca",
+      "module": "LinearCAAndMonoidAlgebra",
+      "shadows": 3,
+      "informal_claim": "Linear cellular automata over a commutative semiring compose and iterate via multiplication and powers in the monoid algebra, with unit giving the identity, and every linear automaton is a cellular automaton."
+    },
+    {
+      "id": "cca.generalized-ca",
+      "module": "GeneralizedCAAndPullback",
+      "shadows": 3,
+      "informal_claim": "Generalised cellular automata factor as pullback after an ordinary CA, commute with pullback on pushed-forward memory sets, intertwine shifts along homomorphisms, and compose along composite homomorphisms."
+    },
+    {
+      "id": "cca.gluing-halo",
+      "module": "GluingAndHaloExchange",
+      "shadows": 3,
+      "informal_claim": "Configurations on a colimit landscape correspond uniquely to compatible patch families, synchronous steps restrict via halo exchange to interior patch steps, and covering patches uniquely determine the global step."
+    },
+    {
+      "id": "cca.spaces-models",
+      "module": "SpacesAndModelMaps",
+      "shadows": 3,
+      "informal_claim": "Space maps pull back time-dependent runs step-by-step, model maps push forward runs cell-by-cell, and space pullback defines a functor between categories of CA models."
+    },
+    {
+      "id": "cca.quotients-lumping",
+      "module": "QuotientsAndBlockLumping",
+      "shadows": 4,
+      "informal_claim": "State lumpings yield unique quotient rules and callbacks satisfying the universal quotient property and erased-run invariance; whole-step lifting strictly extends separate lifting; and block lumpings satisfy the analogous quotient theorem for block rules."
+    },
+    {
+      "id": "cca.sliding-factors",
+      "module": "SlidingMapsAndFactors",
+      "shadows": 4,
+      "informal_claim": "Sliding maps preserve runs and strictly extend cell-by-cell maps (rule 126 kinks to rule 18, stochastic voter walls needing adjacent coins); surjective CA factors exist iff fibres are respected and remain CAs on finite groups; and sliding lumpings preserve consistent runs strictly beyond global descent."
+    }
+  ]
+}
