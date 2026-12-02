@@ -44,9 +44,11 @@ parameters `p`. The rule must be deterministic and must not depend on the
 position of the cell or on the time: those are what make a map of
 configurations a cellular automaton over a group.
 """
-function CellularAutomaton(rule::CAC.AbstractRule, space::CAC.Lattice{N};
-                           alphabet::FinAlphabet, codom::FinAlphabet=alphabet,
-                           p=nothing) where {N}
+function CellularAutomaton(
+        rule::CAC.AbstractRule, space::CAC.Lattice{N};
+        alphabet::FinAlphabet, codom::FinAlphabet = alphabet,
+        p = nothing
+    ) where {N}
     G = torus_group(space)
     nbhd = something(CAC.neighbourhood(rule), CAC.default_neighbourhood(space))
     els = [_element(G, o) for o in CAC.neighbourhood_offsets(nbhd, space)]
@@ -55,7 +57,7 @@ function CellularAutomaton(rule::CAC.AbstractRule, space::CAC.Lattice{N};
     ctx = CAC.CellContext(p, CartesianIndex(ntuple(_ -> 1, N)), 0, 1, 0)
     T = eltype(codom)
     μ = y -> convert(T, CAC.local_rule(rule, y[1], Tuple(y[i] for i in pos), ctx))
-    return CellularAutomaton(G, memory, μ; dom=alphabet, codom)
+    return CellularAutomaton(G, memory, μ; dom = alphabet, codom)
 end
 
 """
@@ -66,7 +68,7 @@ group whose domain and codomain agree: its neighbourhood holds the memory set
 as centred offsets (the identity is the cell itself), so it runs on every core
 backend. `CAProblem(τ, u0, tspan)` builds a problem from it directly.
 """
-function CAC.LocalRule(τ::CellularAutomaton{<:Union{CyclicGroup,TorusGroup}})
+function CAC.LocalRule(τ::CellularAutomaton{<:Union{CyclicGroup, TorusGroup}})
     τ.dom == τ.codom ||
         throw(DomainMismatchError("a core rule from a cellular automaton", τ.dom, τ.codom))
     G = τ.group
@@ -74,11 +76,13 @@ function CAC.LocalRule(τ::CellularAutomaton{<:Union{CyclicGroup,TorusGroup}})
     others = filter(!=(e), τ.memory)
     # a neighbourhood cannot be empty: a rule of the cell alone reads one neighbour it ignores
     offsets = isempty(others) ? [_offset(G, last(elements(G)))] :
-              [_offset(G, s) for s in others]
+        [_offset(G, s) for s in others]
     src = [s == e ? 0 : findfirst(==(s), others) for s in τ.memory]
     μ = τ.rule
-    return CAC.LocalRule((c, n, ctx) -> μ(Tuple(k == 0 ? c : n[k] for k in src)),
-                         CAC.Offsets(offsets))
+    return CAC.LocalRule(
+        (c, n, ctx) -> μ(Tuple(k == 0 ? c : n[k] for k in src)),
+        CAC.Offsets(offsets)
+    )
 end
 
 """
@@ -89,9 +93,13 @@ cyclic or torus group, with equal domain and codomain) from `u0`, a
 [`Configuration`](@ref) or an array, on [`torus_space`](@ref)`(group(τ))`.
 Other keywords are those of the core `CAProblem`; solve it with any backend.
 """
-function CAC.CAProblem(τ::CellularAutomaton{<:Union{CyclicGroup,TorusGroup}}, u0, tspan,
-                       args...; kwargs...)
+function CAC.CAProblem(
+        τ::CellularAutomaton{<:Union{CyclicGroup, TorusGroup}}, u0, tspan,
+        args...; kwargs...
+    )
     u = u0 isa Configuration ? parent(u0) : u0
-    return CAC.CAProblem(CAC.LocalRule(τ), u, tspan, args...; space=torus_space(τ.group),
-                         kwargs...)
+    return CAC.CAProblem(
+        CAC.LocalRule(τ), u, tspan, args...; space = torus_space(τ.group),
+        kwargs...
+    )
 end

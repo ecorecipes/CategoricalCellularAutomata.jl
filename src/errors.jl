@@ -28,8 +28,10 @@ struct GroupMismatchError <: CategoricalCellularAutomataError
     H::Any
 end
 function Base.showerror(io::IO, e::GroupMismatchError)
-    return print(io, "GroupMismatchError: ", e.operation, " needs one group, got ", e.G,
-                 " and ", e.H)
+    return print(
+        io, "GroupMismatchError: ", e.operation, " needs one group, got ", e.G,
+        " and ", e.H
+    )
 end
 
 """
@@ -45,9 +47,11 @@ struct DomainMismatchError <: CategoricalCellularAutomataError
     got::Any
 end
 function Base.showerror(io::IO, e::DomainMismatchError)
-    return print(io, "DomainMismatchError: ", e.operation, " expected ", e.expected,
-                 ", got ",
-                 e.got)
+    return print(
+        io, "DomainMismatchError: ", e.operation, " expected ", e.expected,
+        ", got ",
+        e.got
+    )
 end
 
 """
@@ -62,6 +66,8 @@ struct LayerConflictError <: CategoricalCellularAutomataError
     boxes::Vector{Symbol}
 end
 function Base.showerror(io::IO, e::LayerConflictError)
-    return print(io, "LayerConflictError: layer ", e.layer, " would be updated by ",
-                 join(e.boxes, " and "), "; declare it in `reads` for all but one of them")
+    return print(
+        io, "LayerConflictError: layer ", e.layer, " would be updated by ",
+        join(e.boxes, " and "), "; declare it in `reads` for all but one of them"
+    )
 end

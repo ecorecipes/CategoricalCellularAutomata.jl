@@ -21,19 +21,23 @@ CategoricalCellularAutomataFiniteKernelsExt = "FiniteKernels"
 CategoricalCellularAutomataResilienceCoreExt = "ResilienceCore"
 
 [compat]
+Aqua = "0.8"
 Catlab = "0.17"
 CellularAutomataCore = "0.1"
 FiniteKernels = "0.1"
+JET = "0.11, 0.12, 0.13"
 Random = "1"
 ResilienceCore = "0.1"
 Test = "1"
 julia = "1.13"
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Random", "Test", "FiniteKernels", "ResilienceCore"]
+test = ["Aqua", "FiniteKernels", "JET", "Random", "ResilienceCore", "Test"]

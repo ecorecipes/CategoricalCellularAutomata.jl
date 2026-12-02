@@ -40,24 +40,30 @@ struct OpenCAModel
     reads::Vector{Symbol}
     inputs::Vector{Symbol}
     outputs::Vector{Symbol}
-    param_paths::Dict{Vector{Symbol},Any}
-    seed_paths::Dict{Vector{Symbol},UInt64}
+    param_paths::Dict{Vector{Symbol}, Any}
+    seed_paths::Dict{Vector{Symbol}, UInt64}
     _leaves::Vector{_OpenLeaf}
     _targets::Vector{Vector{Symbol}}
     _composite::Bool
-    function OpenCAModel(model::CAC.CAModel, ports::Vector{Symbol}, reads::Vector{Symbol},
-                         inputs::Vector{Symbol}, outputs::Vector{Symbol},
-                         param_paths::Dict{Vector{Symbol},Any},
-                         seed_paths::Dict{Vector{Symbol},UInt64},
-                         leaves::Vector{_OpenLeaf}, targets::Vector{Vector{Symbol}},
-                         composite::Bool)
-        return new(model, ports, reads, inputs, outputs, param_paths, seed_paths, leaves,
-                   targets, composite)
+    function OpenCAModel(
+            model::CAC.CAModel, ports::Vector{Symbol}, reads::Vector{Symbol},
+            inputs::Vector{Symbol}, outputs::Vector{Symbol},
+            param_paths::Dict{Vector{Symbol}, Any},
+            seed_paths::Dict{Vector{Symbol}, UInt64},
+            leaves::Vector{_OpenLeaf}, targets::Vector{Vector{Symbol}},
+            composite::Bool
+        )
+        return new(
+            model, ports, reads, inputs, outputs, param_paths, seed_paths, leaves,
+            targets, composite
+        )
     end
 end
 
-function OpenCAModel(model::CAC.CAModel; ports=nothing, reads=nothing, inputs=nothing,
-                     outputs=nothing)
+function OpenCAModel(
+        model::CAC.CAModel; ports = nothing, reads = nothing, inputs = nothing,
+        outputs = nothing
+    )
     sv = CAC.states(model)
     names = Symbol[s.name for s in sv]
     if inputs !== nothing || outputs !== nothing
@@ -87,14 +93,20 @@ function OpenCAModel(model::CAC.CAModel; ports=nothing, reads=nothing, inputs=no
             throw(ArgumentError("a read-only layer must be a port; $r is not one of $ps"))
     end
     base_path = Symbol[model.name]
-    ppaths = Dict{Vector{Symbol},Any}(Symbol[model.name, p.name] => p.default
-                                      for p in CAC.parameters(model))
-    spaths = Dict{Vector{Symbol},UInt64}(base_path => hash(base_path))
+    ppaths = Dict{Vector{Symbol}, Any}(
+        Symbol[model.name, p.name] => p.default
+            for p in CAC.parameters(model)
+    )
+    spaths = Dict{Vector{Symbol}, UInt64}(base_path => hash(base_path))
     owned = Bool[!(s.name in rs) for s in sv]
-    leaf = _OpenLeaf(base_path, model.rule, copy(names), copy(sv), owned,
-                     CAC.defaults(model), model.fields, copy(model.covariates))
-    return OpenCAModel(model, ps, rs, ins, outs, ppaths, spaths, _OpenLeaf[leaf],
-                       Vector{Symbol}[copy(names)], false)
+    leaf = _OpenLeaf(
+        base_path, model.rule, copy(names), copy(sv), owned,
+        CAC.defaults(model), model.fields, copy(model.covariates)
+    )
+    return OpenCAModel(
+        model, ps, rs, ins, outs, ppaths, spaths, _OpenLeaf[leaf],
+        Vector{Symbol}[copy(names)], false
+    )
 end
 
 function Base.show(io::IO, m::OpenCAModel)
@@ -119,7 +131,7 @@ end
 
 # The composite local rule: each box sees its own view of the cell and its neighbours, its own
 # parameters and its own random numbers, and writes the layers it owns.
-struct _ComposedRule{B<:Tuple}
+struct _ComposedRule{B <: Tuple}
     boxes::B
     single::Bool                  # true when the composite itself has one layer (scalar cells)
 end
@@ -142,22 +154,32 @@ function (r::_ComposedRule)(cell, nbrs, ctx)
         view = r.single ? _view_scalar(box, cell) : _view(box, cell)
         nb = if r.single
             box.all ? Tuple(_view_scalar(box, n) for n in nbrs) :
-            Tuple(_view_scalar(box, nbrs[i]) for i in box.neighbours)
+                Tuple(_view_scalar(box, nbrs[i]) for i in box.neighbours)
         else
             box.all ? Tuple(_view(box, n) for n in nbrs) :
-            Tuple(_view(box, nbrs[i]) for i in box.neighbours)
+                Tuple(_view(box, nbrs[i]) for i in box.neighbours)
         end
         p = ctx.p isa NamedTuple && haskey(ctx.p, box.name) ? getfield(ctx.p, box.name) :
             ctx.p
         seed = box.shared ? ctx.seed : hash(box.seedmix, ctx.seed)
-        bctx = CAC.CellContext(p, ctx.index, ctx.t, ctx.cellid, seed,
-                               ctx.covariates, ctx.fields)
+        bctx = CAC.CellContext(
+            p, ctx.index, ctx.t, ctx.cellid, seed,
+            ctx.covariates, ctx.fields
+        )
         new = CAC.local_rule(box.rule, view, nb, bctx)
         for (k, layer) in enumerate(box.layers)
             box.owned[k] || continue
             v = box.single ? new : getfield(new, layer)
             out = r.single ? v : merge(out, NamedTuple{(box.targets[k],)}((v,)))
         end
+    end
+    return out
+end
+
+function _symbol_vec(xs)
+    out = Symbol[]
+    for x in xs
+        push!(out, Symbol(x))
     end
     return out
 end
@@ -198,19 +220,21 @@ lattice of `dims` dimensions. On a `GraphSpace` every box must read
 `GraphNeighbours()`, and the composite does too. The composite must have at
 least one layer.
 """
-function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Integer=2,
-                space=nothing, name::Symbol=:composite, shared_randomness::Bool=false)
+function oapply(
+        d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Integer = 2,
+        space = nothing, name::Symbol = :composite, shared_randomness::Bool = false
+    )
     nb = nparts(d, :Box)
     length(boxes) == nb ||
         throw(ArgumentError("the diagram has $nb boxes, but $(length(boxes)) models were given"))
-    boxnames = Symbol.(subpart(d, :name))
+    boxnames = _symbol_vec(subpart(d, :name))
     allunique(boxnames) || throw(ArgumentError("box names must be distinct, got $boxnames"))
-    variables = Symbol.(subpart(d, :variable))
+    variables = _symbol_vec(subpart(d, :variable))
 
     # the composite layer of each box layer, and who owns it
-    target = Dict{Tuple{Int,Symbol},Symbol}()
-    owners = Dict{Symbol,Vector{Symbol}}()
-    declared = Dict{Symbol,CAC.StateVariable}()
+    target = Dict{Tuple{Int, Symbol}, Symbol}()
+    owners = Dict{Symbol, Vector{Symbol}}()
+    declared = Dict{Symbol, CAC.StateVariable}()
     order = Symbol[]
     attached_junctions = Set{Int}()
     for (b, open) in enumerate(boxes)
@@ -249,7 +273,7 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
     # radius in use (on a graph, every box reads all neighbours)
     graph = space isa CAC.GraphSpace
     lattice = space === nothing ? CAC.Torus(ntuple(_ -> 201, dims)...) :
-              graph ? space : _large(space)
+        graph ? space : _large(space)
     offsets_of = map(boxes) do open
         n = CAC.neighbourhood(open.model.rule)
         n === nothing &&
@@ -269,14 +293,20 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
         owned = [!(l in open.reads) for l in layers]
         nbrs = graph ? Int[] : Vector{Int}(_positions(offsets_of[b], union_offsets))
         mix = hash(boxnames[b])
-        return _Box(boxnames[b], open.model.rule, layers, targets, owned, nbrs, graph,
-                    length(layers) == 1, mix, shared_randomness)
+        return _Box(
+            boxnames[b], open.model.rule, layers, targets, owned, nbrs, graph,
+            length(layers) == 1, mix, shared_randomness
+        )
     end
-    rule = CAC.LocalRule(_ComposedRule(Tuple(prepared), length(order) == 1),
-                         graph ? CAC.GraphNeighbours() : CAC.Offsets(union_offsets))
+    rule = CAC.LocalRule(
+        _ComposedRule(Tuple(prepared), length(order) == 1),
+        graph ? CAC.GraphNeighbours() : CAC.Offsets(union_offsets)
+    )
 
-    parameters = [CAC.Parameter(boxnames[b], CAC.defaults(open.model))
-                  for (b, open) in enumerate(boxes)]
+    parameters = [
+        CAC.Parameter(boxnames[b], CAC.defaults(open.model))
+            for (b, open) in enumerate(boxes)
+    ]
     fields = (;)
     for open in boxes
         clash = intersect(keys(fields), keys(open.model.fields))
@@ -285,22 +315,32 @@ function oapply(d::AbstractUWD, boxes::AbstractVector{OpenCAModel}; dims::Intege
         fields = merge(fields, open.model.fields)
     end
     covariates = unique(reduce(vcat, [open.model.covariates for open in boxes]))
-    statevars = [CAC.StateVariable(t, declared[t].default; domain=declared[t].domain,
-                                   description=declared[t].description) for t in order]
-    return CAC.CAModel(rule; name, states=statevars, parameters, fields, covariates,
-                       description="composite of " * join(boxnames, ", "))
+    statevars = [
+        CAC.StateVariable(
+            t, declared[t].default; domain = declared[t].domain,
+            description = declared[t].description
+        ) for t in order
+    ]
+    return CAC.CAModel(
+        rule; name, states = statevars, parameters, fields, covariates,
+        description = "composite of " * join(boxnames, ", ")
+    )
 end
 
 # A lattice of the same shape and edges as `space`, large enough for any radius in use.
-function _large(space::CAC.Lattice{N,S}) where {N,S}
+function _large(space::CAC.Lattice{N, S}) where {N, S}
     return CAC.Lattice(ntuple(_ -> 201, N), CAC.boundaries(space), S())
 end
 function _large(space)
     return throw(ArgumentError("space must be a CellularAutomataCore lattice or GraphSpace, got $space"))
 end
 
-function oapply(d::AbstractUWD, boxes::NamedTuple; kwargs...)
-    names = Symbol.(subpart(d, :name))
+function oapply(
+        d::AbstractUWD,
+        boxes::NamedTuple{<:Any, <:Tuple{OpenCAModel, Vararg{OpenCAModel}}};
+        kwargs...
+    )
+    names = _symbol_vec(subpart(d, :name))
     for k in keys(boxes)
         k in names || throw(ArgumentError("the diagram has no box $k; boxes are $names"))
     end

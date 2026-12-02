@@ -18,23 +18,23 @@ Part of the ecorecipes cellular-automata ecosystem.
 module CategoricalCellularAutomata
 
 using Catlab: Catlab, @instance, ThCategory, ThCartesianCategory, FreeCartesianCategory,
-              functor,
-              generator,
-              to_hom_expr
+    functor,
+    generator,
+    to_hom_expr
 import Catlab.Theories: dom, codom, id, compose, ⋅, otimes, ⊗, munit, braid, mcopy,
-                        delete, pair, proj1, proj2
+    delete, pair, proj1, proj2
 # Catlab exports these names too; extending its functions keeps `using Catlab` free of clashes
 import Catlab: elements, restrict, shape, factorize, pullback, oapply
 using Catlab: nparts, subpart, parts, incident, add_parts!, legs, apex, FinFunction,
-              @present, FreeSchema, @acset_type, OpenACSetTypes, FinSet, Multicospan
+    @present, FreeSchema, @acset_type, OpenACSetTypes, FinSet, Multicospan
 using Catlab.WiringDiagrams.UndirectedWiringDiagrams: AbstractUWD, ports
 using CellularAutomataCore: CellularAutomataCore
 const CAC = CellularAutomataCore
 
 # Groups, monoids and homomorphisms
 export AbstractMonoid, AbstractFiniteMonoid, AbstractGroup, AbstractFiniteGroup,
-       CyclicGroup, TorusGroup, FiniteGroup, FiniteMonoid, DirectedShiftMonoid,
-       branching_river_monoid, river_network_space
+    CyclicGroup, TorusGroup, FiniteGroup, FiniteMonoid, DirectedShiftMonoid,
+    branching_river_monoid, river_network_space
 export GroupHom, FreeProduct, ball, inclusion, induced_hom
 export elements, mul, identity_element, inverse, has_inverse, shape, label
 # Alphabets, configurations and full shifts
@@ -43,36 +43,36 @@ export FinAlphabet, Configuration, FullShift, group, alphabet, shift, restrict
 export CellularAutomaton, memory_set, local_map
 # The cartesian category (Catlab's generic operations) and wiring diagrams
 export dom, codom, id, compose, ⋅, otimes, ⊗, munit, braid, mcopy, delete, pair, proj1,
-       proj2
+    proj2
 export realize
 # Curtis–Hedlund–Lyndon
 export is_equivariant, cellular_automaton, minimal_neighbourhood
 # Generalised cellular automata and weak products
 export GeneralizedCA, factorize, pullback, pushforward, weak_product, weak_projections,
-       weak_pair
+    weak_pair
 # Linear and monotone cellular automata
 export LinearCA, coefficients, isinvertible, is_monotone
 # Research extensions: stochastic cellular automata, lumpability, and composition of core models
 export StochasticCA, distribution, marginal, stochastic_pair
 export CoarseningBound, coarsening_event, global_configurations, global_transition_matrix,
-       is_distributionally_lumpable
+    is_distributionally_lumpable
 export OpenCAModel, oapply, compose_open, otimes_open, oapply_open, param_paths, seed_paths
 export compose_event_rules, propensity_sum, total_propensity, event_rate_distribution
 export observation_kernel, transition_kernel
 # Research extension: maps between models, a category, and pullbacks
 export ModelMap, SlidingBlockMap, is_model_map, quotient, forget_layers, pullback_ca,
-       pullback_mediating
+    pullback_mediating
 # CellularAutomataCore
 export torus_group, torus_space
 # Geometries: neighbourhood spaces and the maps between them
 export NeighbourhoodSpace, neighbourhood_space, free_cells, cayley_space, apply_local,
-       SpaceMorphism, is_morphism, covering, reflection_fold
+    SpaceMorphism, is_morphism, covering, reflection_fold
 # Gluing spaces: slot graphs, patches and their colimits
 export SchSlotGraph, SlotGraph, OpenSlotGraphOb, OpenSlotGraph, slot_graph, interior_cells,
-       halo_cells, lattice_patch, patch_coordinates, glue
+    halo_cells, lattice_patch, patch_coordinates, glue
 # Exceptions: the root and the concrete types under it
 export CategoricalCellularAutomataError, GroupMismatchError, DomainMismatchError,
-       LayerConflictError
+    LayerConflictError
 
 include("errors.jl")
 include("groups.jl")

@@ -35,7 +35,7 @@ by a section that reads neighbours builds both `codom` and the map. A stochastic
 random numbers of every cell in the window, so the rule of `codom` must draw those too:
 a `CellularAutomataCore.CellContext` with another cell's id gives its numbers.
 """
-struct SlidingBlockMap{H,W,P,S,SW}
+struct SlidingBlockMap{H, W, P, S, SW}
     dom::CAC.CAModel
     codom::CAC.CAModel
     h::H
@@ -44,9 +44,11 @@ struct SlidingBlockMap{H,W,P,S,SW}
     section::S
     section_window::SW
 end
-function SlidingBlockMap(dom::CAC.CAModel, codom::CAC.CAModel, h,
-                         window::Union{Nothing,CAC.AbstractNeighbourhood};
-                         parameters=nothing, section=nothing, section_window=nothing)
+function SlidingBlockMap(
+        dom::CAC.CAModel, codom::CAC.CAModel, h,
+        window::Union{Nothing, CAC.AbstractNeighbourhood};
+        parameters = nothing, section = nothing, section_window = nothing
+    )
     (section === nothing) == (section_window === nothing) ||
         throw(ArgumentError("`section` and `section_window` go together: `section(cell, nbrs)` reads the neighbourhood `section_window`"))
     π = parameters === nothing ? _shared_parameters(codom) : parameters
@@ -54,8 +56,10 @@ function SlidingBlockMap(dom::CAC.CAModel, codom::CAC.CAModel, h,
 end
 
 function Base.show(io::IO, f::SlidingBlockMap)
-    return print(io, "SlidingBlockMap(", f.dom.name, " → ", f.codom.name, ", window ",
-                 f.window, ")")
+    return print(
+        io, "SlidingBlockMap(", f.dom.name, " → ", f.codom.name, ", window ",
+        f.window, ")"
+    )
 end
 
 _is_periodic(space::CAC.Lattice) = all(b -> b isa CAC.Periodic, CAC.boundaries(space))
@@ -75,9 +79,13 @@ function _model_boundary_const(m::CAC.CAModel, space::CAC.Lattice, out::Int)
     end
     names = _names(m)
     if v isa NamedTuple
-        return NamedTuple{names}(Tuple(haskey(v, s.name) ?
-                                       convert(typeof(s.default), getfield(v, s.name)) :
-                                       convert(typeof(s.default), 0) for s in m.states))
+        return NamedTuple{names}(
+            Tuple(
+                haskey(v, s.name) ?
+                    convert(typeof(s.default), getfield(v, s.name)) :
+                    convert(typeof(s.default), 0) for s in m.states
+            )
+        )
     end
     return NamedTuple{names}(Tuple(convert(typeof(s.default), v) for s in m.states))
 end
@@ -95,7 +103,7 @@ end
 # Reading a composite's window: on periodic lattices `_window_sum` flattens the two windows into one
 # pass; on non-periodic spaces `first` and `second` are applied sequentially so boundary lookups
 # (reflecting or constant edges) are never conflated with offset addition.
-struct _ComposedCode{M1,M2,F,G,C,N}
+struct _ComposedCode{M1, M2, F, G, C, N}
     first::M1
     second::M2
     f::F
@@ -108,12 +116,14 @@ function _apply_at(code, (centre, around), cell, nbrs)
     return code.f(_slot(cell, nbrs, centre), map(k -> _slot(cell, nbrs, k), around))
 end
 function (c::_ComposedCode)(cell, nbrs)
-    return c.g(_apply_at(c, c.at_centre, cell, nbrs),
-               map(a -> _apply_at(c, a, cell, nbrs), c.at_neighbours))
+    return c.g(
+        _apply_at(c, c.at_centre, cell, nbrs),
+        map(a -> _apply_at(c, a, cell, nbrs), c.at_neighbours)
+    )
 end
 
 # Cell-by-cell map (ModelMap or window === nothing SlidingBlockMap) followed by a SlidingBlockMap.
-struct _PreComposedCode{M1,M2}
+struct _PreComposedCode{M1, M2}
     first::M1
     second::M2
 end
@@ -125,7 +135,7 @@ function (c::_PreComposedCode)(cell, nbrs)
 end
 
 # SlidingBlockMap followed by a cell-by-cell map (ModelMap or window === nothing SlidingBlockMap).
-struct _PostComposedCode{M1,M2}
+struct _PostComposedCode{M1, M2}
     first::M1
     second::M2
 end
@@ -135,7 +145,7 @@ function (c::_PostComposedCode)(cell, nbrs)
 end
 
 # Composite section: lifts in reverse order (second then first) on any space.
-struct _ComposedSection{M1,M2}
+struct _ComposedSection{M1, M2}
     first::M1
     second::M2
 end
@@ -165,24 +175,28 @@ function pushforward(f::SlidingBlockMap, u, space::CAC.AbstractSpace)
         return pushforward(f.h.second, pushforward(f.h.first, u, space), space)
     elseif f.h isa _PreComposedCode && !_is_periodic(space)
         mid = f.h.first isa ModelMap ? pushforward(f.h.first, u) :
-              pushforward(f.h.first, u, space)
+            pushforward(f.h.first, u, space)
         return pushforward(f.h.second, mid, space)
     elseif f.h isa _PostComposedCode && !_is_periodic(space)
         mid = pushforward(f.h.first, u, space)
         return f.h.second isa ModelMap ? pushforward(f.h.second, mid) :
-               pushforward(f.h.second, mid, space)
+            pushforward(f.h.second, mid, space)
     end
     offs = _window_of(f, space)
-    cells = map(I -> f.h(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
-                collect(CAC.cells(space)))
+    cells = map(
+        I -> f.h(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
+        collect(CAC.cells(space))
+    )
     return _from_cell_values(f.codom, cells)
 end
 
 _state_down(f::SlidingBlockMap, u, space) = pushforward(f, u, space)
 function _lift_with(dom::CAC.CAModel, section, section_window, u, space::CAC.AbstractSpace)
     offs = CAC.offsets_of(CAC.resolve_neighbourhood(section_window, space))
-    cells = map(I -> section(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
-                collect(CAC.cells(space)))
+    cells = map(
+        I -> section(CAC.read_cell(u, I), CAC.neighbour_states(space, u, I, offs)),
+        collect(CAC.cells(space))
+    )
     return _from_cell_values(dom, cells)
 end
 function _lift_state(f::SlidingBlockMap, u, space)
@@ -198,16 +212,20 @@ function _mapped_initial_state(f::SlidingBlockMap, prob::CAC.CAProblem)
     return u0
 end
 
-function pushforward(f::SlidingBlockMap, prob::CAC.CAProblem; callback=_UNSET, alg=nothing)
+function pushforward(f::SlidingBlockMap, prob::CAC.CAProblem; callback = _UNSET, alg = nothing)
     callback === :lift_step &&
         return _whole_step_problem(f, prob, alg === nothing ? CAC.Synchronous() : alg)
     alg === nothing ||
         throw(ArgumentError("pushforward uses `alg` only with `callback=:lift_step`; otherwise give the scheme to `solve`"))
     callback === :lift && (callback = _lift_callback(f, prob))
-    keywords = _moved_keywords(prob, callback,
-                               "pushing a problem forward along a sliding block map")
-    return _pushed_problem(f, prob, _retarget(prob.rule, f), _mapped_initial_state(f, prob),
-                           keywords, nothing)
+    keywords = _moved_keywords(
+        prob, callback,
+        "pushing a problem forward along a sliding block map"
+    )
+    return _pushed_problem(
+        f, prob, _retarget(prob.rule, f), _mapped_initial_state(f, prob),
+        keywords, nothing
+    )
 end
 
 # Where a cell of `space` reads: itself and its neighbours, without those off the edge.
@@ -227,7 +245,7 @@ _halo_of(offs) = isempty(offs) ? 0 : maximum(o -> maximum(abs, Tuple(o)), offs)
 function _checking_space(f::SlidingBlockMap, dims)
     probe = CAC.Torus(ntuple(_ -> 201, dims)...)
     reach = _halo_of(_window_of(f, probe)) +
-            maximum(m -> _halo_of(_rule_offsets(m, probe)), (f.dom, f.codom))
+        maximum(m -> _halo_of(_rule_offsets(m, probe)), (f.dom, f.codom))
     side = 4 * reach + 3
     return CAC.Torus(ntuple(_ -> side, dims)...)
 end
@@ -242,9 +260,15 @@ end
 # Exact cells read by a (possibly composed) sliding map or sliding quotient rule on `space`.
 function _reads_map(f::SlidingBlockMap, space, C)
     if f.h isa _ComposedCode && !_is_periodic(space)
-        return unique(reduce(vcat,
-                             (_reads_map(f.h.first, space, J)
-                              for J in _reads_map(f.h.second, space, C))))
+        return unique(
+            reduce(
+                vcat,
+                (
+                    _reads_map(f.h.first, space, J)
+                        for J in _reads_map(f.h.second, space, C)
+                )
+            )
+        )
     elseif f.h isa _PreComposedCode && !_is_periodic(space)
         return _reads_map(f.h.second, space, C)
     elseif f.h isa _PostComposedCode && !_is_periodic(space)
@@ -255,12 +279,22 @@ end
 
 function _reads_rule(m::CAC.CAModel, space, C)
     if m.rule isa _SlidingQuotientRule && !_is_periodic(space)
-        dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(m.rule.rule),
-                                                            space))
+        dom_offs = CAC.offsets_of(
+            CAC.resolve_neighbourhood(
+                CAC.neighbourhood(m.rule.rule),
+                space
+            )
+        )
         sec_offs = CAC.offsets_of(CAC.resolve_neighbourhood(m.rule.section_window, space))
-        return unique(reduce(vcat,
-                             (_reads(space, sec_offs, J)
-                              for J in _reads(space, dom_offs, C))))
+        return unique(
+            reduce(
+                vcat,
+                (
+                    _reads(space, sec_offs, J)
+                        for J in _reads(space, dom_offs, C)
+                )
+            )
+        )
     end
     return _reads(space, _rule_offsets(m, space), C)
 end
@@ -275,7 +309,7 @@ function _eval_map_cell(f::SlidingBlockMap, space::CAC.AbstractSpace, arr, C)
             map(offs) do o
                 J, out = CAC.boundary_lookup(space, C + o)
                 return out == 0 ? _eval_map_cell(f.h.first, space, arr, J) :
-                       _model_boundary_const(f.h.second.dom, space, out)
+                    _model_boundary_const(f.h.second.dom, space, out)
             end
         end
         return f.h.second.h(centre, nbrs)
@@ -289,7 +323,7 @@ function _eval_map_cell(f::SlidingBlockMap, space::CAC.AbstractSpace, arr, C)
             map(offs) do o
                 J, out = CAC.boundary_lookup(space, C + o)
                 return out == 0 ? eval1(J) :
-                       _model_boundary_const(f.h.second.dom, space, out)
+                    _model_boundary_const(f.h.second.dom, space, out)
             end
         end
         return f.h.second.h(centre, nbrs)
@@ -304,8 +338,12 @@ end
 function _eval_rule_cell(m::CAC.CAModel, space::CAC.AbstractSpace, arr, C, ctx)
     if m.rule isa _SlidingQuotientRule && !_is_periodic(space)
         r = m.rule
-        dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule),
-                                                            space))
+        dom_offs = CAC.offsets_of(
+            CAC.resolve_neighbourhood(
+                CAC.neighbourhood(r.rule),
+                space
+            )
+        )
         sec_offs = CAC.offsets_of(CAC.resolve_neighbourhood(r.section_window, space))
         lift(J) = r.f(arr[J], _cell_neighbour_states(m, space, arr, J, sec_offs))
         c_lifted = lift(C)
@@ -316,8 +354,10 @@ function _eval_rule_cell(m::CAC.CAModel, space::CAC.AbstractSpace, arr, C, ctx)
         return r.h(CAC.local_rule(r.rule, c_lifted, nbrs_lifted, ctx))
     end
     offs = _rule_offsets(m, space)
-    return CAC.local_rule(m.rule, arr[C], _cell_neighbour_states(m, space, arr, C, offs),
-                          ctx)
+    return CAC.local_rule(
+        m.rule, arr[C], _cell_neighbour_states(m, space, arr, C, offs),
+        ctx
+    )
 end
 
 """
@@ -347,13 +387,15 @@ the map; a `true` holds for that problem and span only. A map whose section read
 hold only on the states where what it forgets agrees with the section, so the first form
 can say no while a run from such a state says yes.
 """
-function is_model_map(f::SlidingBlockMap; cells=nothing, p=nothing, contexts::Integer=8,
-                      samples::Union{Nothing,Integer}=nothing, space=nothing,
-                      dims::Integer=2)
+function is_model_map(
+        f::SlidingBlockMap; cells = nothing, p = nothing, contexts::Integer = 8,
+        samples::Union{Nothing, Integer} = nothing, space = nothing,
+        dims::Integer = 2
+    )
     for m in (f.dom, f.codom)
         isempty(m.covariates) && isempty(m.fields) ||
             throw(ArgumentError("model $(m.name) reads covariates or kernel fields; check it by running a problem: is_model_map(f, prob)"))
-        m.rule isa Union{CAC.EventRule,CAC.BlockRule} &&
+        m.rule isa Union{CAC.EventRule, CAC.BlockRule} &&
             throw(ArgumentError("model $(m.name) has an event or block rule; check it by running a problem: is_model_map(f, prob)"))
     end
     vals = cells === nothing ? _domain_values(f.dom) : collect(cells)
@@ -364,13 +406,23 @@ function is_model_map(f::SlidingBlockMap; cells=nothing, p=nothing, contexts::In
     _rule_offsets(f.codom, lattice)
     positions = collect(CAC.cells(lattice))
     ids = Dict(I => id for (id, I) in enumerate(positions))
-    centres = [positions[mod1(div(length(positions), 2) + i, length(positions))]
-               for i in 1:contexts]
+    centres = [
+        positions[mod1(div(length(positions), 2) + i, length(positions))]
+            for i in 1:contexts
+    ]
     regions = map(centres) do C
-        return unique(vcat((_reads_rule(f.dom, lattice, J)
-                            for J in _reads_map(f, lattice, C))...,
-                           (_reads_map(f, lattice, K)
-                            for K in _reads_rule(f.codom, lattice, C))...))
+        return unique(
+            vcat(
+                (
+                    _reads_rule(f.dom, lattice, J)
+                        for J in _reads_map(f, lattice, C)
+                )...,
+                (
+                    _reads_map(f, lattice, K)
+                        for K in _reads_rule(f.codom, lattice, C)
+                )...
+            )
+        )
     end
     if samples === nothing
         total = sum(r -> big(length(vals))^length(r), regions)
@@ -378,7 +430,7 @@ function is_model_map(f::SlidingBlockMap; cells=nothing, p=nothing, contexts::In
             throw(ArgumentError("checking $f needs $total local configurations, more than PATTERN_LIMIT = $PATTERN_LIMIT; give `samples` to sample them"))
     end
     pdom = p === nothing ?
-           (isempty(f.dom.parameters) ? CAC.NullParameters() : CAC.defaults(f.dom)) : p
+        (isempty(f.dom.parameters) ? CAC.NullParameters() : CAC.defaults(f.dom)) : p
     pcod = f.parameters(pdom)
     shape = size(positions)
     # filled, though only what each step writes is read: a graph's reads look at the first cell's type
@@ -390,8 +442,8 @@ function is_model_map(f::SlidingBlockMap; cells=nothing, p=nothing, contexts::In
         moved = _reads_map(f, lattice, C)
         read_by_rule = _reads_rule(f.codom, lattice, C)
         patterns = samples === nothing ?
-                   Iterators.product(ntuple(_ -> vals, length(region))...) :
-                   (_sampled_pattern(vals, length(region) - 1, i, s) for s in 1:samples)
+            Iterators.product(ntuple(_ -> vals, length(region))...) :
+            (_sampled_pattern(vals, length(region) - 1, i, s) for s in 1:samples)
         for pattern in patterns
             foreach((K, v) -> x[K] = v, region, pattern)
             for J in moved
@@ -410,15 +462,19 @@ function is_model_map(f::SlidingBlockMap; cells=nothing, p=nothing, contexts::In
     return true
 end
 
-function is_model_map(f::SlidingBlockMap, prob::CAC.CAProblem; alg=CAC.Synchronous(),
-                      callback=_UNSET, kwargs...)
+function is_model_map(
+        f::SlidingBlockMap, prob::CAC.CAProblem; alg = CAC.Synchronous(),
+        callback = _UNSET, kwargs...
+    )
     sol = CAC.solve(prob, alg; kwargs...)
     other = callback === :lift_step ?
-            CAC.solve(pushforward(f, prob; callback, alg); kwargs...) :
-            CAC.solve(pushforward(f, prob; callback), alg; kwargs...)
+        CAC.solve(pushforward(f, prob; callback, alg); kwargs...) :
+        CAC.solve(pushforward(f, prob; callback), alg; kwargs...)
     return sol.t == other.t &&
-           all(t -> isequal(pushforward(f, sol.u[t], prob.space), other.u[t]),
-               eachindex(sol.u))
+        all(
+        t -> isequal(pushforward(f, sol.u[t], prob.space), other.u[t]),
+        eachindex(sol.u)
+    )
 end
 
 # Where a code with the offsets `inner` reads when it is centred at the origin and at each of `outer`:
@@ -485,29 +541,41 @@ function compose(f::SlidingBlockMap, g::SlidingBlockMap)
     section, section_window = _composed_section(f, g)
     # a map that reads the cell alone adds nothing to the other's window
     if f.window === nothing
-        return SlidingBlockMap(f.dom, g.codom, _PreComposedCode(f, g), g.window; parameters,
-                               section, section_window)
+        return SlidingBlockMap(
+            f.dom, g.codom, _PreComposedCode(f, g), g.window; parameters,
+            section, section_window
+        )
     elseif g.window === nothing
-        return SlidingBlockMap(f.dom, g.codom, _PostComposedCode(f, g), f.window;
-                               parameters, section, section_window)
+        return SlidingBlockMap(
+            f.dom, g.codom, _PostComposedCode(f, g), f.window;
+            parameters, section, section_window
+        )
     end
-    window, at_centre, at_neighbours = _window_sum(_offsets_for_composite(f),
-                                                   _offsets_for_composite(g))
+    window, at_centre, at_neighbours = _window_sum(
+        _offsets_for_composite(f),
+        _offsets_for_composite(g)
+    )
     code = _ComposedCode(f, g, f.h, g.h, at_centre, at_neighbours)
-    return SlidingBlockMap(f.dom, g.codom, code, window; parameters, section,
-                           section_window)
+    return SlidingBlockMap(
+        f.dom, g.codom, code, window; parameters, section,
+        section_window
+    )
 end
 function compose(f::ModelMap, g::SlidingBlockMap)
     _check_composable(f, g)
     section, section_window = _composed_section(f, g)
-    return SlidingBlockMap(f.dom, g.codom, _PreComposedCode(f, g), g.window;
-                           parameters=_composed_parameters(f, g), section, section_window)
+    return SlidingBlockMap(
+        f.dom, g.codom, _PreComposedCode(f, g), g.window;
+        parameters = _composed_parameters(f, g), section, section_window
+    )
 end
 function compose(f::SlidingBlockMap, g::ModelMap)
     _check_composable(f, g)
     section, section_window = _composed_section(f, g)
-    return SlidingBlockMap(f.dom, g.codom, _PostComposedCode(f, g), f.window;
-                           parameters=_composed_parameters(f, g), section, section_window)
+    return SlidingBlockMap(
+        f.dom, g.codom, _PostComposedCode(f, g), f.window;
+        parameters = _composed_parameters(f, g), section, section_window
+    )
 end
 dom(f::SlidingBlockMap) = f.dom
 codom(f::SlidingBlockMap) = f.codom
@@ -520,22 +588,24 @@ The sliding block map `f` as a cellular automaton between the full shifts on `al
 `f`'s window. So a map of models between deterministic models with finite states is a
 square of [`CellularAutomaton`](@ref)s: `compose(φ, G) == compose(F, φ)`.
 """
-function CellularAutomaton(f::SlidingBlockMap, space::CAC.Lattice{N};
-                           alphabet::FinAlphabet, codom::FinAlphabet=alphabet) where {N}
+function CellularAutomaton(
+        f::SlidingBlockMap, space::CAC.Lattice{N};
+        alphabet::FinAlphabet, codom::FinAlphabet = alphabet
+    ) where {N}
     G = torus_group(space)
     els = [_element(G, o) for o in _window_of(f, space)]
     memory = unique([identity_element(G); els])
     pos = _positions(els, memory)
     T = eltype(codom)
     μ = y -> convert(T, f.h(y[1], Tuple(y[i] for i in pos)))
-    return CellularAutomaton(G, memory, μ; dom=alphabet, codom)
+    return CellularAutomaton(G, memory, μ; dom = alphabet, codom)
 end
 
 # The rule of a quotient by a section that reads neighbours: on periodic lattices it lifts via the
 # summed window in one pass (`local_rule`); on non-periodic lattices (`Reflecting`/`Constant`)
 # `advance!` lifts the state with `section` on the space first and then applies `rule` with the
 # space's true boundary conditions.
-struct _SlidingQuotientRule{R<:CAC.AbstractRule,H,F,SW,W,C,N} <: CAC.AbstractRule
+struct _SlidingQuotientRule{R <: CAC.AbstractRule, H, F, SW, W, C, N} <: CAC.AbstractRule
     rule::R
     h::H
     f::F
@@ -558,49 +628,65 @@ mutable struct _SlidingQuotientState{U}
     next::U
 end
 
-function CAC.check_problem(b::CAC.AbstractBackend,
-                           prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
-    if !_is_periodic(prob.space) && !(b isa Union{CAC.ArrayBackend,CAC.ReferenceBackend})
+function CAC.check_problem(
+        b::CAC.AbstractBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme
+    )
+    if !_is_periodic(prob.space) && !(b isa Union{CAC.ArrayBackend, CAC.ReferenceBackend})
         throw(ArgumentError("a sliding quotient on non-periodic space $(prob.space) requires ArrayBackend or ReferenceBackend, got $b"))
     end
     return nothing
 end
-function CAC.check_problem(b::CAC.SparseBackend,
-                           prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
+function CAC.check_problem(
+        b::CAC.SparseBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme
+    )
     if !_is_periodic(prob.space)
         throw(ArgumentError("a sliding quotient on non-periodic space $(prob.space) requires ArrayBackend or ReferenceBackend, got $b"))
     end
-    return invoke(CAC.check_problem, Tuple{CAC.SparseBackend,Any,Any}, b, prob, scheme)
+    return invoke(CAC.check_problem, Tuple{CAC.SparseBackend, Any, Any}, b, prob, scheme)
 end
 
-function CAC.allocate_state(b::CAC.ArrayBackend,
-                            prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
+function CAC.allocate_state(
+        b::CAC.ArrayBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme
+    )
     _is_periodic(prob.space) &&
-        return invoke(CAC.allocate_state, Tuple{CAC.ArrayBackend,Any,Any}, b, prob, scheme)
+        return invoke(CAC.allocate_state, Tuple{CAC.ArrayBackend, Any, Any}, b, prob, scheme)
     return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
 end
-function CAC.allocate_state(::CAC.ArrayBackend,
-                            prob::CAC.CAProblem{<:_SlidingQuotientRule},
-                            alg::CAC.Gillespie)
+function CAC.allocate_state(
+        ::CAC.ArrayBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule},
+        alg::CAC.Gillespie
+    )
     return throw(ArgumentError("cannot solve a sliding quotient rule with $alg"))
 end
-function CAC.allocate_state(b::CAC.ReferenceBackend,
-                            prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme)
+function CAC.allocate_state(
+        b::CAC.ReferenceBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule}, scheme
+    )
     _is_periodic(prob.space) &&
-        return invoke(CAC.allocate_state, Tuple{CAC.ReferenceBackend,Any,Any}, b, prob,
-                      scheme)
+        return invoke(
+        CAC.allocate_state, Tuple{CAC.ReferenceBackend, Any, Any}, b, prob,
+        scheme
+    )
     return _SlidingQuotientState(CAC.copy_state(prob.u0), CAC.copy_state(prob.u0))
 end
-function CAC.allocate_state(::CAC.ReferenceBackend,
-                            prob::CAC.CAProblem{<:_SlidingQuotientRule},
-                            alg::CAC.Gillespie)
+function CAC.allocate_state(
+        ::CAC.ReferenceBackend,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule},
+        alg::CAC.Gillespie
+    )
     return throw(ArgumentError("cannot solve a sliding quotient rule with $alg"))
 end
 
-function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},
-                      st::_SlidingQuotientState,
-                      prob::CAC.CAProblem{<:_SlidingQuotientRule},
-                      scheme::CAC.GatedScheme, params, t)
+function CAC.advance!(
+        ::Union{CAC.ArrayBackend, CAC.ReferenceBackend},
+        st::_SlidingQuotientState,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule},
+        scheme::CAC.GatedScheme, params, t
+    )
     r = prob.rule
     space = prob.space
     dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule), space))
@@ -622,10 +708,12 @@ function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},
     return nothing
 end
 
-function CAC.advance!(::Union{CAC.ArrayBackend,CAC.ReferenceBackend},
-                      st::_SlidingQuotientState,
-                      prob::CAC.CAProblem{<:_SlidingQuotientRule},
-                      ::CAC.RandomSequential, params, t)
+function CAC.advance!(
+        ::Union{CAC.ArrayBackend, CAC.ReferenceBackend},
+        st::_SlidingQuotientState,
+        prob::CAC.CAProblem{<:_SlidingQuotientRule},
+        ::CAC.RandomSequential, params, t
+    )
     r = prob.rule
     space = prob.space
     dom_offs = CAC.offsets_of(CAC.resolve_neighbourhood(CAC.neighbourhood(r.rule), space))
@@ -685,11 +773,13 @@ on a problem is the real test, and its first form can say no. A rule on a graph,
 a block or event rule, or a model with kernel fields raises `ArgumentError`, as does a rule that
 does not name its neighbourhood.
 """
-function quotient(model::CAC.CAModel, h, section, section_window::CAC.AbstractNeighbourhood;
-                  states, name::Symbol=Symbol(model.name, :_quotient),
-                  description::AbstractString="quotient of $(model.name)", space=nothing,
-                  dims::Integer=2)
-    model.rule isa Union{CAC.EventRule,CAC.BlockRule} &&
+function quotient(
+        model::CAC.CAModel, h, section, section_window::CAC.AbstractNeighbourhood;
+        states, name::Symbol = Symbol(model.name, :_quotient),
+        description::AbstractString = "quotient of $(model.name)", space = nothing,
+        dims::Integer = 2
+    )
+    model.rule isa Union{CAC.EventRule, CAC.BlockRule} &&
         throw(ArgumentError("cannot take a quotient of $(model.name) by a section that reads neighbours: it has an event or block rule"))
     isempty(model.fields) ||
         throw(ArgumentError("cannot take a quotient of $(model.name) by a section that reads neighbours: it has kernel fields, whose sources read one cell"))
@@ -697,13 +787,25 @@ function quotient(model::CAC.CAModel, h, section, section_window::CAC.AbstractNe
     lattice isa CAC.Lattice ||
         throw(ArgumentError("a section that reads neighbours needs a lattice, whose offsets can be added; got $lattice"))
     reads = _rule_offsets(model, lattice)
-    window, at_centre, at_neighbours = _window_sum(CAC.offsets_of(CAC.resolve_neighbourhood(section_window,
-                                                                                            lattice)),
-                                                   reads)
-    rule = _SlidingQuotientRule(model.rule, h, section, section_window, model, window,
-                                at_centre, at_neighbours)
-    q = CAC.CAModel(rule; name, states, parameters=model.parameters,
-                    covariates=model.covariates, description)
-    return SlidingBlockMap(model, q, (c, _) -> h(c), nothing; parameters=identity, section,
-                           section_window)
+    window, at_centre, at_neighbours = _window_sum(
+        CAC.offsets_of(
+            CAC.resolve_neighbourhood(
+                section_window,
+                lattice
+            )
+        ),
+        reads
+    )
+    rule = _SlidingQuotientRule(
+        model.rule, h, section, section_window, model, window,
+        at_centre, at_neighbours
+    )
+    q = CAC.CAModel(
+        rule; name, states, parameters = model.parameters,
+        covariates = model.covariates, description
+    )
+    return SlidingBlockMap(
+        model, q, (c, _) -> h(c), nothing; parameters = identity, section,
+        section_window
+    )
 end

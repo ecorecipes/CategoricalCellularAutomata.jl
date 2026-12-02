@@ -9,8 +9,10 @@ const CONFIGURATION_LIMIT = 2^16
 function _configurations(G, A::FinAlphabet, rng, samples)
     count = big(length(A))^length(G)
     if count <= CONFIGURATION_LIMIT
-        return (Configuration(G, reshape(collect(p), shape(G)))
-                for p in Iterators.product(ntuple(_ -> A.values, length(G))...))
+        return (
+            Configuration(G, reshape(collect(p), shape(G)))
+                for p in Iterators.product(ntuple(_ -> A.values, length(G))...)
+        )
     end
     rng === nothing &&
         throw(ArgumentError("there are $count configurations, too many to enumerate; pass `rng` to sample them"))
@@ -28,8 +30,10 @@ configurations drawn with the random number generator `rng`, which must then
 be given. Over a finite group, an equivariant map is a cellular automaton
 ([`cellular_automaton`](@ref)).
 """
-function is_equivariant(f, G::_FiniteAlgebra, A::FinAlphabet; rng=nothing,
-                        samples::Integer=200)
+function is_equivariant(
+        f, G::_FiniteAlgebra, A::FinAlphabet; rng = nothing,
+        samples::Integer = 200
+    )
     for x in _configurations(G, A, rng, samples)
         fx = f(x)
         for g in elements(G)
@@ -49,8 +53,10 @@ local rule reads `f` at the identity cell. By the Curtis–Hedlund–Lyndon theo
 with the shifts ([`is_equivariant`](@ref)). [`minimal_neighbourhood`](@ref)
 then reduces the memory set to the cells the rule depends on.
 """
-function cellular_automaton(f, G::_FiniteAlgebra; dom::FinAlphabet,
-                            codom::FinAlphabet=dom)
+function cellular_automaton(
+        f, G::_FiniteAlgebra; dom::FinAlphabet,
+        codom::FinAlphabet = dom
+    )
     e = identity_element(G)
     μ = p -> f(Configuration(G, reshape(collect(p), shape(G))))[e]
     return CellularAutomaton(G, collect(elements(G)), μ; dom, codom)
@@ -72,8 +78,10 @@ function minimal_neighbourhood(τ::CellularAutomaton)
         v = τ.rule(p)
         for i in 1:n
             depends[i] && continue
-            depends[i] = any(a -> a != p[i] && τ.rule(Base.setindex(p, a, i)) != v,
-                             A.values)
+            depends[i] = any(
+                a -> a != p[i] && τ.rule(Base.setindex(p, a, i)) != v,
+                A.values
+            )
         end
         all(depends) && break
     end

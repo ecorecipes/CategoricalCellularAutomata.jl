@@ -4,12 +4,14 @@
 
 # A random local rule over an alphabet, as a lookup table of every pattern on `k` cells.
 function random_rule(rng, A, B, k)
-    table = Dict(p => rand(rng, B.values)
-                 for p in Iterators.product(ntuple(_ -> A.values, k)...))
+    table = Dict(
+        p => rand(rng, B.values)
+            for p in Iterators.product(ntuple(_ -> A.values, k)...)
+    )
     return p -> table[p]
 end
-function random_ca(rng, G, S, A, B=A)
-    return CellularAutomaton(G, S, random_rule(rng, A, B, length(S)); dom=A, codom=B)
+function random_ca(rng, G, S, A, B = A)
+    return CellularAutomaton(G, S, random_rule(rng, A, B, length(S)); dom = A, codom = B)
 end
 random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
 
@@ -17,10 +19,14 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
     rng = Random.Xoshiro(11)
     A, B, C = FinAlphabet(0:1), FinAlphabet([:a, :b, :c]), FinAlphabet(1:2)
     S3 = FiniteGroup(PERMS3, (a, b) -> a[b])
-    groups = [(CyclicGroup(7), [6, 0, 1], [0, 2]),
-              (TorusGroup(3, 4), [(0, 0), (1, 0), (0, 3)],
-               [(2, 1), (0, 0)]),
-              (S3, [1, 2, 4], [3, 5])]
+    groups = [
+        (CyclicGroup(7), [6, 0, 1], [0, 2]),
+        (
+            TorusGroup(3, 4), [(0, 0), (1, 0), (0, 3)],
+            [(2, 1), (0, 0)],
+        ),
+        (S3, [1, 2, 4], [3, 5]),
+    ]
 
     @testset "evaluation on $G" for (G, S, T) in groups
         τ = random_ca(rng, G, S, A, B)
@@ -35,14 +41,14 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
 
     @testset "composition and its laws on $G" for (G, S, T) in groups
         τ, σ, ρ = random_ca(rng, G, S, A, B), random_ca(rng, G, T, B, C),
-                  random_ca(rng, G, S, C, A)
+            random_ca(rng, G, S, C, A)
         x = random_config(rng, G, A)
         @test compose(τ, σ)(x) == σ(τ(x)) == (σ ∘ τ)(x)
         @test compose(τ, σ) == σ ∘ τ
         @test compose(compose(τ, σ), ρ) == compose(τ, compose(σ, ρ)) == compose(τ, σ, ρ)
         @test compose(id(dom(τ)), τ) == τ == compose(τ, id(codom(τ)))
         @test sort(memory_set(compose(τ, σ))) ==
-              sort(unique(mul(G, s, t) for s in S for t in T))
+            sort(unique(mul(G, s, t) for s in S for t in T))
     end
 
     @testset "products on $G" for (G, S, T) in groups
@@ -55,18 +61,28 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
         @test compose(fg, proj1(Y, Z)) == f && compose(fg, proj2(Y, Z)) == g
         # uniqueness: any h into a product is the pair of its projections
         YZ = otimes(Y, Z)
-        h = CellularAutomaton(G, S, random_rule(rng, A, alphabet(YZ), length(S)); dom=A,
-                              codom=YZ)
+        h = CellularAutomaton(
+            G, S, random_rule(rng, A, alphabet(YZ), length(S)); dom = A,
+            codom = YZ
+        )
         @test pair(compose(h, proj1(Y, Z)), compose(h, proj2(Y, Z))) == h
         # the monoidal product, braiding, copying and deleting
         f2 = random_ca(rng, G, T, B, C)
-        xy = Configuration(G,
-                           [(a, b)
-                            for (a, b) in zip(parent(x), rand(rng, B.values, shape(G)))])
+        xy = Configuration(
+            G,
+            [
+                (a, b)
+                    for (a, b) in zip(parent(x), rand(rng, B.values, shape(G)))
+            ]
+        )
         @test otimes(f, f2)(xy) ==
-              Configuration(k -> (f(Configuration(h -> xy[h][1], G))[k],
-                                  f2(Configuration(h -> xy[h][2], G))[k]),
-                            G)
+            Configuration(
+            k -> (
+                f(Configuration(h -> xy[h][1], G))[k],
+                f2(Configuration(h -> xy[h][2], G))[k],
+            ),
+            G
+        )
         @test otimes(f, f2) == pair(compose(proj1(X, Y), f), compose(proj2(X, Y), f2))
         @test compose(braid(X, Y), braid(Y, X)) == id(otimes(X, Y))
         @test compose(mcopy(X), proj1(X, X)) == id(X) == compose(mcopy(X), proj2(X, X))
@@ -85,36 +101,38 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
 
     @testset "powers, equality and display" begin
         G = CyclicGroup(9)
-        r90 = CellularAutomaton(G, [8, 1], p -> xor(p...); dom=A)
+        r90 = CellularAutomaton(G, [8, 1], p -> xor(p...); dom = A)
         @test r90^3 == compose(r90, r90, r90)
-        @test r90 != CellularAutomaton(G, [8, 1], p -> p[1] | p[2]; dom=A)
-        @test r90 != CellularAutomaton(CyclicGroup(8), [7, 1], p -> xor(p...); dom=A)
+        @test r90 != CellularAutomaton(G, [8, 1], p -> p[1] | p[2]; dom = A)
+        @test r90 != CellularAutomaton(CyclicGroup(8), [7, 1], p -> xor(p...); dom = A)
         @test sprint(show, r90) ==
-              "CellularAutomaton over CyclicGroup(9) with memory set [8, 1]: [0, 1] → [0, 1]"
+            "CellularAutomaton over CyclicGroup(9) with memory set [8, 1]: [0, 1] → [0, 1]"
         @test sprint(show, munit()) == "munit()"
         @test sprint(show, FullShift(A, G)) ==
-              "FullShift(FinAlphabet([0, 1]), CyclicGroup(9))"
+            "FullShift(FinAlphabet([0, 1]), CyclicGroup(9))"
         @test sprint(show, otimes(FullShift(A, G), FullShift(B, G))) ==
-              "FullShift([0, 1] ⊗ [:a, :b, :c], CyclicGroup(9))"
+            "FullShift([0, 1] ⊗ [:a, :b, :c], CyclicGroup(9))"
         @test_throws ArgumentError r90^0
-        big = CellularAutomaton(G, collect(0:8), p -> p[1]; dom=FinAlphabet(1:6))
+        big = CellularAutomaton(G, collect(0:8), p -> p[1]; dom = FinAlphabet(1:6))
         @test_throws ArgumentError big == big  # 6^9 patterns
     end
 
     @testset "errors" begin
         G, H = CyclicGroup(5), CyclicGroup(6)
-        τ = CellularAutomaton(G, [0], only; dom=A)
-        @test_throws GroupMismatchError compose(τ, CellularAutomaton(H, [0], only; dom=A))
-        @test_throws GroupMismatchError pair(τ, CellularAutomaton(H, [0], only; dom=A))
+        τ = CellularAutomaton(G, [0], only; dom = A)
+        @test_throws GroupMismatchError compose(τ, CellularAutomaton(H, [0], only; dom = A))
+        @test_throws GroupMismatchError pair(τ, CellularAutomaton(H, [0], only; dom = A))
         @test_throws GroupMismatchError τ(Configuration(H, zeros(Int, 6)))
         @test_throws GroupMismatchError otimes(FullShift(A, G), FullShift(A, H))
-        @test_throws DomainMismatchError compose(τ, CellularAutomaton(G, [0], only; dom=B))
-        @test_throws DomainMismatchError pair(τ, CellularAutomaton(G, [0], only; dom=B))
-        @test_throws DomainMismatchError CellularAutomaton(G, [0], p -> :a; dom=A, codom=B)^2
-        @test_throws ArgumentError CellularAutomaton(G, [0, 7], only; dom=A)
-        @test_throws ArgumentError CellularAutomaton(G, [1, 1], only; dom=A)
-        @test occursin("CyclicGroup(5) and CyclicGroup(6)",
-                       sprint(showerror, GroupMismatchError("x", G, H)))
+        @test_throws DomainMismatchError compose(τ, CellularAutomaton(G, [0], only; dom = B))
+        @test_throws DomainMismatchError pair(τ, CellularAutomaton(G, [0], only; dom = B))
+        @test_throws DomainMismatchError CellularAutomaton(G, [0], p -> :a; dom = A, codom = B)^2
+        @test_throws ArgumentError CellularAutomaton(G, [0, 7], only; dom = A)
+        @test_throws ArgumentError CellularAutomaton(G, [1, 1], only; dom = A)
+        @test occursin(
+            "CyclicGroup(5) and CyclicGroup(6)",
+            sprint(showerror, GroupMismatchError("x", G, H))
+        )
         @test occursin("expected", sprint(showerror, DomainMismatchError("x", 1, 2)))
     end
 
@@ -148,7 +166,7 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
         @test otimes(id(X), delete(Y)) == proj1(X, Y)
         @test otimes(delete(X), delete(Y)) == delete(XY)
         @test u(Configuration(G, fill((), shape(G)))) ==
-              Configuration(G, fill((), shape(G)))
+            Configuration(G, fill((), shape(G)))
 
         # wiring diagram discarding its input (evaluates to munit() codomain)
         pres_drop = @present PDrop(FreeCartesianCategory) begin
@@ -159,15 +177,15 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
             y = f(x)
             return ()
         end
-        r90 = CellularAutomaton(G, [6, 1], p -> xor(p...); dom=A)
-        @test realize(d_drop, pres_drop; X, f=r90) == delete(X)
+        r90 = CellularAutomaton(G, [6, 1], p -> xor(p...); dom = A)
+        @test realize(d_drop, pres_drop; X, f = r90) == delete(X)
     end
 
     @testset "wiring diagrams" begin
         G = CyclicGroup(10)
         X = FullShift(A, G)
-        r90 = CellularAutomaton(G, [9, 1], p -> xor(p...); dom=A)
-        r150 = CellularAutomaton(G, [9, 0, 1], p -> xor(p...); dom=A)
+        r90 = CellularAutomaton(G, [9, 1], p -> xor(p...); dom = A)
+        r150 = CellularAutomaton(G, [9, 0, 1], p -> xor(p...); dom = A)
         pres = @present P(FreeCartesianCategory) begin
             X::Ob
             f::Hom(X, X)
@@ -177,7 +195,7 @@ random_config(rng, G, A) = Configuration(G, rand(rng, A.values, shape(G)))
             y = f(x)
             return (g(y), f(y), x)
         end
-        h = realize(d, pres; X, f=r90, g=r150)
+        h = realize(d, pres; X, f = r90, g = r150)
         x = random_config(rng, G, A)
         y = r90(x)
         @test h(x) == Configuration(k -> (r150(y)[k], r90(y)[k], x[k]), G)

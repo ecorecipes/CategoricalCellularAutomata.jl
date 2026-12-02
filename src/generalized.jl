@@ -25,7 +25,7 @@ ordinary cellular automaton as one over the identity homomorphism.
 `T(x, h)` at one element of any `H`. Generalised automata compose (`compose`,
 `∘`), with homomorphism `φ ∘ ψ`, and are equal (`==`) when equal as maps.
 """
-struct GeneralizedCA{Φ<:GroupHom,T<:CellularAutomaton,C<:FullShift}
+struct GeneralizedCA{Φ <: GroupHom, T <: CellularAutomaton, C <: FullShift}
     hom::Φ
     ca::T
     codom::C
@@ -36,11 +36,15 @@ function GeneralizedCA(φ::GroupHom, τ::CellularAutomaton)
     return GeneralizedCA(φ, τ, FullShift(τ.codom.factors, φ.dom))
 end
 GeneralizedCA(τ::CellularAutomaton) = GeneralizedCA(GroupHom(τ.group), τ)
-function GeneralizedCA(φ::GroupHom, S::AbstractVector, μ; dom::Union{FinAlphabet,FullShift},
-                       codom::Union{FinAlphabet,FullShift}=dom)
+function GeneralizedCA(
+        φ::GroupHom, S::AbstractVector, μ; dom::Union{FinAlphabet, FullShift},
+        codom::Union{FinAlphabet, FullShift} = dom
+    )
     G = φ.codom
-    τ = CellularAutomaton(G, S, μ; dom=FullShift(_factors(dom), G),
-                          codom=FullShift(_factors(codom), G))
+    τ = CellularAutomaton(
+        G, S, μ; dom = FullShift(_factors(dom), G),
+        codom = FullShift(_factors(codom), G)
+    )
     return GeneralizedCA(φ, τ)
 end
 
@@ -62,8 +66,12 @@ factorize(T::GeneralizedCA) = (T.hom, T.ca)
 function (T::GeneralizedCA)(x::Configuration, h)
     G = T.ca.group
     x.group == G ||
-        throw(GroupMismatchError("applying a generalised cellular automaton", G,
-                                 x.group))
+        throw(
+        GroupMismatchError(
+            "applying a generalised cellular automaton", G,
+            x.group
+        )
+    )
     g = T.hom(h)
     return T.ca.rule(Tuple(x[mul(G, s, g)] for s in T.ca.memory))
 end
@@ -96,7 +104,7 @@ function pullback(φ::GroupHom, x::Configuration)
     x.group == φ.codom || throw(GroupMismatchError("pullback", φ.codom, x.group))
     return Configuration(h -> x[φ(h)], φ.dom)
 end
-function pullback(φ::GroupHom, A::Union{FinAlphabet,FullShift})
+function pullback(φ::GroupHom, A::Union{FinAlphabet, FullShift})
     return GeneralizedCA(φ, _id(FullShift(_factors(A), φ.codom)))
 end
 
@@ -116,8 +124,12 @@ end
 
 function _gcompose(T1::GeneralizedCA, T2::GeneralizedCA)
     T1.codom == dom(T2) ||
-        throw(DomainMismatchError("composing generalised cellular automata", T1.codom,
-                                  dom(T2)))
+        throw(
+        DomainMismatchError(
+            "composing generalised cellular automata", T1.codom,
+            dom(T2)
+        )
+    )
     φ, ψ = T1.hom, T2.hom
     G = T1.ca.group
     S, T = T1.ca.memory, T2.ca.memory
@@ -132,7 +144,7 @@ end
 compose(T1::GeneralizedCA, T2::GeneralizedCA) = _gcompose(T1, T2)
 compose(T1::GeneralizedCA, τ::CellularAutomaton) = _gcompose(T1, GeneralizedCA(τ))
 compose(τ::CellularAutomaton, T2::GeneralizedCA) = _gcompose(GeneralizedCA(τ), T2)
-Base.:∘(T2::Union{GeneralizedCA,CellularAutomaton}, T1::GeneralizedCA) = compose(T1, T2)
+Base.:∘(T2::Union{GeneralizedCA, CellularAutomaton}, T1::GeneralizedCA) = compose(T1, T2)
 Base.:∘(T2::GeneralizedCA, τ::CellularAutomaton) = compose(τ, T2)
 
 """
@@ -198,8 +210,10 @@ function weak_projections(X1::FullShift, X2::FullShift)
     return ntuple(2) do i
         X = (X1, X2)[i]
         r = ranges[i]
-        τ = CellularAutomaton(F, Tuple[()], p -> _fromtuple(only(p)[r]), P,
-                              FullShift(X.factors, F))
+        τ = CellularAutomaton(
+            F, Tuple[()], p -> _fromtuple(only(p)[r]), P,
+            FullShift(X.factors, F)
+        )
         return GeneralizedCA(inclusion(F, i), τ, X)
     end
 end

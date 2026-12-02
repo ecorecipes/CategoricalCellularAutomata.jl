@@ -54,8 +54,10 @@ const PERMS3 = [[1, 2, 3], [2, 1, 3], [1, 3, 2], [3, 2, 1], [2, 3, 1], [3, 1, 2]
         # and the same on a non-abelian group
         S3 = FiniteGroup(PERMS3, (a, b) -> a[b])
         y = Configuration(S3, collect(1:6) .* 7)
-        @test all(shift(shift(y, h), g) == shift(y, mul(S3, g, h))
-                  for g in elements(S3), h in elements(S3))
+        @test all(
+            shift(shift(y, h), g) == shift(y, mul(S3, g, h))
+                for g in elements(S3), h in elements(S3)
+        )
         @test_throws ArgumentError Configuration(G, zeros(4, 3))
         @test_throws ArgumentError shift(x, (5, 0))
         @test FinAlphabet(0:1) == FinAlphabet([0, 1]) && 1 in FinAlphabet(0:1)

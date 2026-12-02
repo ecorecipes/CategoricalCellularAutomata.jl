@@ -7,13 +7,13 @@ struct _ZeroEventFn end
 (::_ZeroEventFn)(cell, nbrs, ctx) = ()
 Base.nameof(::_ZeroEventFn) = :zero_event
 
-struct _EventTerm{F,I,N}
+struct _EventTerm{F, I, N}
     f::F
     nbr_idx::I     # nothing (pass nbrs directly) or NTuple{K,Int} indexing into union offsets
     orig_nbhd::N   # original neighbourhood of this leaf term for re-flattening
 end
 
-struct _PropensitySum{T<:Tuple}
+struct _PropensitySum{T <: Tuple}
     terms::T
 end
 Base.nameof(::_PropensitySum) = :propensity_sum
@@ -23,8 +23,10 @@ Base.nameof(::_PropensitySum) = :propensity_sum
 
 @inline _concat_tuples(::Tuple{}) = ()
 @inline _concat_tuples(t::Tuple{Tuple}) = first(t)
-@inline _concat_tuples(t::Tuple{Tuple,Vararg{Tuple}}) = (first(t)...,
-                                                         _concat_tuples(Base.tail(t))...)
+@inline _concat_tuples(t::Tuple{Tuple, Vararg{Tuple}}) = (
+    first(t)...,
+    _concat_tuples(Base.tail(t))...,
+)
 
 function _concat_transitions(parts::Tuple)
     if all(p -> p isa Tuple, parts)
@@ -45,11 +47,11 @@ function (ps::_PropensitySum)(cell, nbrs, ctx)
 end
 
 function _extract_event_terms(r::CAC.EventRule)
-    r.f isa _ZeroEventFn && return Tuple{Any,Any}[]
+    r.f isa _ZeroEventFn && return Tuple{Any, Any}[]
     if r.f isa _PropensitySum
-        return Tuple{Any,Any}[(t.f, t.orig_nbhd) for t in r.f.terms]
+        return Tuple{Any, Any}[(t.f, t.orig_nbhd) for t in r.f.terms]
     end
-    return Tuple{Any,Any}[(r.f, r.neighbourhood)]
+    return Tuple{Any, Any}[(r.f, r.neighbourhood)]
 end
 
 function _merge_event_states(rules)
@@ -82,16 +84,18 @@ event rule returning `()`). When component rules use different lattice neighbour
 composite reads the union of their offsets resolved on `space` (or a `dims`-dimensional
 torus if `space === nothing`).
 """
-function propensity_sum(rules::AbstractVector{<:CAC.EventRule}; space=nothing,
-                        dims::Integer=2)
+function propensity_sum(
+        rules::AbstractVector{<:CAC.EventRule}; space = nothing,
+        dims::Integer = 2
+    )
     isempty(rules) && return CAC.EventRule(_ZeroEventFn(), nothing)
-    leaf_pairs = Tuple{Any,Any}[]
+    leaf_pairs = Tuple{Any, Any}[]
     for r in rules
         append!(leaf_pairs, _extract_event_terms(r))
     end
     merged_states = _merge_event_states(rules)
     isempty(leaf_pairs) &&
-        return CAC.EventRule(_ZeroEventFn(), nothing; states=merged_states)
+        return CAC.EventRule(_ZeroEventFn(), nothing; states = merged_states)
     if length(leaf_pairs) == 1 && length(rules) == 1
         return only(rules)
     end
@@ -101,15 +105,17 @@ function propensity_sum(rules::AbstractVector{<:CAC.EventRule}; space=nothing,
 
     if all(nb -> nb == first_nb, nbs)
         terms = Tuple(_EventTerm(f, nothing, nb) for (f, nb) in leaf_pairs)
-        return CAC.EventRule(_PropensitySum(terms), first_nb; states=merged_states)
+        return CAC.EventRule(_PropensitySum(terms), first_nb; states = merged_states)
     end
 
     if any(nb -> nb isa CAC.GraphNeighbours, nbs)
         all(nb -> nb isa CAC.GraphNeighbours || nb === nothing, nbs) ||
             throw(ArgumentError("cannot combine a GraphNeighbours EventRule with a lattice EventRule"))
         terms = Tuple(_EventTerm(f, nothing, nb) for (f, nb) in leaf_pairs)
-        return CAC.EventRule(_PropensitySum(terms), CAC.GraphNeighbours();
-                             states=merged_states)
+        return CAC.EventRule(
+            _PropensitySum(terms), CAC.GraphNeighbours();
+            states = merged_states
+        )
     end
 
     # Lattice neighbourhoods: resolve offsets and map each leaf into the union offsets.
@@ -119,12 +125,18 @@ function propensity_sum(rules::AbstractVector{<:CAC.EventRule}; space=nothing,
             throw(ArgumentError("cannot combine Offsets EventRules of different dimensions"))
         offs_list = [collect(nb.offsets) for nb in nbs]
         union_offs = unique(reduce(vcat, offs_list))
-        terms = Tuple(_EventTerm(leaf_pairs[i][1],
-                                 Tuple(_positions(offs_list[i], union_offs)),
-                                 leaf_pairs[i][2])
-                      for i in eachindex(leaf_pairs))
-        return CAC.EventRule(_PropensitySum(terms), CAC.Offsets(Tuple(union_offs));
-                             states=merged_states)
+        terms = Tuple(
+            _EventTerm(
+                leaf_pairs[i][1],
+                Tuple(_positions(offs_list[i], union_offs)),
+                leaf_pairs[i][2]
+            )
+                for i in eachindex(leaf_pairs)
+        )
+        return CAC.EventRule(
+            _PropensitySum(terms), CAC.Offsets(Tuple(union_offs));
+            states = merged_states
+        )
     end
 
     if any(isnothing, nbs) && space === nothing
@@ -136,15 +148,21 @@ function propensity_sum(rules::AbstractVector{<:CAC.EventRule}; space=nothing,
         return collect(CAC.neighbourhood_offsets(resolved_nb, lattice))
     end
     union_offs = unique(reduce(vcat, offs_list))
-    terms = Tuple(_EventTerm(leaf_pairs[i][1],
-                             Tuple(_positions(offs_list[i], union_offs)),
-                             leaf_pairs[i][2])
-                  for i in eachindex(leaf_pairs))
-    return CAC.EventRule(_PropensitySum(terms), CAC.Offsets(Tuple(union_offs));
-                         states=merged_states)
+    terms = Tuple(
+        _EventTerm(
+            leaf_pairs[i][1],
+            Tuple(_positions(offs_list[i], union_offs)),
+            leaf_pairs[i][2]
+        )
+            for i in eachindex(leaf_pairs)
+    )
+    return CAC.EventRule(
+        _PropensitySum(terms), CAC.Offsets(Tuple(union_offs));
+        states = merged_states
+    )
 end
 
-function propensity_sum(rules::CAC.EventRule...; space=nothing, dims::Integer=2)
+function propensity_sum(rules::CAC.EventRule...; space = nothing, dims::Integer = 2)
     return propensity_sum(CAC.EventRule[rules...]; space, dims)
 end
 
@@ -157,8 +175,10 @@ Binary operation of the additive propensity operad: combines two independent Gil
 `EventRule`s via [`propensity_sum`](@ref)`(r1, r2; space, dims)` with disjoint-union events
 and additive total rate `λ₁(x) + λ₂(x)`.
 """
-function compose_event_rules(r1::CAC.EventRule, r2::CAC.EventRule; space=nothing,
-                             dims::Integer=2)
+function compose_event_rules(
+        r1::CAC.EventRule, r2::CAC.EventRule; space = nothing,
+        dims::Integer = 2
+    )
     return propensity_sum(CAC.EventRule[r1, r2]; space, dims)
 end
 
@@ -191,7 +211,7 @@ iff their `event_rate_distribution`s agree on every local configuration.
 """
 function event_rate_distribution(r::CAC.EventRule, cell, nbrs, ctx)
     trs = r.f(cell, nbrs, ctx)
-    out = Dict{Any,Float64}()
+    out = Dict{Any, Float64}()
     for tr in trs
         rate = Float64(first(tr))
         (isfinite(rate) && rate >= 0.0) ||

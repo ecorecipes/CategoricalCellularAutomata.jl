@@ -3,7 +3,7 @@
 # coefficient function, an element of the group algebra GF(p)[G]; composition is the product there
 # (a convolution), so composites and powers cost nothing like the generic composition of local rules.
 
-const _AbelianGroup = Union{CyclicGroup,TorusGroup}
+const _AbelianGroup = Union{CyclicGroup, TorusGroup}
 
 """
     LinearCA(G, coefficients; p)
@@ -26,21 +26,21 @@ julia> rule90^4 == LinearCA(CyclicGroup(16), [12 => 1, 4 => 1]; p=2)
 true
 ```
 """
-struct LinearCA{G<:_AbelianGroup,E}
+struct LinearCA{G <: _AbelianGroup, E}
     group::G
-    coeffs::Dict{E,Int}
+    coeffs::Dict{E, Int}
     p::Int
-    function LinearCA(G::_AbelianGroup, coefficients; p::Integer)
+    function LinearCA(G::Gr, coefficients; p::Integer) where {Gr <: _AbelianGroup}
         (p >= 2 && all(d -> p % d != 0, 2:isqrt(p))) ||
             throw(ArgumentError("p must be a prime, got $p"))
         E = typeof(identity_element(G))
-        c = Dict{E,Int}()
+        c = Dict{E, Int}()
         for (s, a) in coefficients
             _check_member(G, s, "a linear cellular automaton's coefficients")
             c[s] = mod(get(c, s, 0) + a, p)
         end
         filter!(kv -> kv.second != 0, c)
-        return new{typeof(G),E}(G, c, Int(p))
+        return new{Gr, E}(G, c, Int(p))
     end
 end
 
@@ -57,26 +57,34 @@ function Base.:(==)(L::LinearCA, M::LinearCA)
     return L.group == M.group && L.p == M.p && L.coeffs == M.coeffs
 end
 function Base.show(io::IO, L::LinearCA)
-    terms = sort!(collect(L.coeffs); by=first)
-    return print(io, "LinearCA over ", L.group, " mod ", L.p, ": ",
-                 join(("$a·x(s=$s)" for (s, a) in terms), " + "))
+    terms = sort!(collect(L.coeffs); by = first)
+    return print(
+        io, "LinearCA over ", L.group, " mod ", L.p, ": ",
+        join(("$a·x(s=$s)" for (s, a) in terms), " + ")
+    )
 end
 
 function (L::LinearCA)(x::Configuration)
     G = L.group
     x.group == G ||
         throw(GroupMismatchError("applying a linear cellular automaton", G, x.group))
-    return Configuration(g -> mod(sum(a * x[mul(G, s, g)] for (s, a) in L.coeffs; init=0),
-                                  L.p),
-                         G)
+    return Configuration(
+        g -> mod(
+            sum(a * x[mul(G, s, g)] for (s, a) in L.coeffs; init = 0),
+            L.p
+        ),
+        G
+    )
 end
 
 function CellularAutomaton(L::LinearCA)
     S = sort!(collect(keys(L.coeffs)))
     a = [L.coeffs[s] for s in S]
     p = L.p
-    return CellularAutomaton(L.group, S, y -> mod(sum(a .* collect(y); init=0), p);
-                             dom=_alphabet(L))
+    return CellularAutomaton(
+        L.group, S, y -> mod(sum(a .* collect(y); init = 0), p);
+        dom = _alphabet(L)
+    )
 end
 
 function _same_field(L::LinearCA, M::LinearCA)
@@ -90,11 +98,11 @@ function compose(L::LinearCA, M::LinearCA)
     _same_field(L, M)
     G = L.group
     terms = (mul(G, s, t) => a * b for (s, a) in L.coeffs for (t, b) in M.coeffs)
-    return LinearCA(G, terms; p=L.p)
+    return LinearCA(G, terms; p = L.p)
 end
 Base.:∘(M::LinearCA, L::LinearCA) = compose(L, M)
 
-_linear_identity(L::LinearCA) = LinearCA(L.group, [identity_element(L.group) => 1]; p=L.p)
+_linear_identity(L::LinearCA) = LinearCA(L.group, [identity_element(L.group) => 1]; p = L.p)
 
 function Base.:^(L::LinearCA, n::Integer)
     n >= 0 || throw(ArgumentError("a negative power needs inv(L)^n"))
@@ -159,5 +167,5 @@ function Base.inv(L::LinearCA)
     G = L.group
     E = elements(G)
     i = findfirst(==(identity_element(G)), E)
-    return LinearCA(G, (E[j] => Minv[i, j] for j in eachindex(E)); p=L.p)
+    return LinearCA(G, (E[j] => Minv[i, j] for j in eachindex(E)); p = L.p)
 end

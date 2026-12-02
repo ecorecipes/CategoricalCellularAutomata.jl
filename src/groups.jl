@@ -43,7 +43,7 @@ configuration; `length(G)` is its order.
 """
 abstract type AbstractFiniteGroup <: AbstractGroup end
 
-const _FiniteAlgebra = Union{AbstractFiniteGroup,AbstractFiniteMonoid}
+const _FiniteAlgebra = Union{AbstractFiniteGroup, AbstractFiniteMonoid}
 
 """
     elements(G::AbstractFiniteGroup) -> AbstractVector
@@ -149,8 +149,8 @@ julia> mul(G, (3, 1), (2, 2)), length(G)
 ```
 """
 struct TorusGroup{N} <: AbstractFiniteGroup
-    dims::NTuple{N,Int}
-    function TorusGroup(dims::NTuple{N,Integer}) where {N}
+    dims::NTuple{N, Int}
+    function TorusGroup(dims::NTuple{N, Integer}) where {N}
         N >= 1 || throw(ArgumentError("a torus group needs at least one dimension"))
         all(>=(1), dims) ||
             throw(ArgumentError("torus sizes must be at least 1, got $dims"))
@@ -166,7 +166,7 @@ shape(G::TorusGroup) = G.dims
 Base.length(G::TorusGroup) = prod(G.dims)
 _cellindex(::TorusGroup, g::Tuple) = CartesianIndex(g .+ 1)
 function _ismember(G::TorusGroup{N}, g) where {N}
-    return g isa NTuple{N,Integer} && all(0 .<= g .< G.dims)
+    return g isa NTuple{N, Integer} && all(0 .<= g .< G.dims)
 end
 Base.show(io::IO, G::TorusGroup) = print(io, "TorusGroup", G.dims)
 
@@ -195,7 +195,7 @@ struct FiniteGroup{L} <: AbstractFiniteGroup
     inverses::Vector{Int}
     labels::Vector{L}
 end
-function FiniteGroup(table::AbstractMatrix{<:Integer}; labels=1:size(table, 1))
+function FiniteGroup(table::AbstractMatrix{<:Integer}; labels = 1:size(table, 1))
     n = size(table, 1)
     (n >= 1 && size(table, 2) == n) ||
         throw(ArgumentError("a Cayley table must be square and non-empty, got size $(size(table))"))
@@ -224,7 +224,7 @@ function FiniteGroup(elems::AbstractVector, op)
             throw(ArgumentError("the elements are not closed under the operation: $(op(a, b))"))
         return i
     end
-    return FiniteGroup([position(a, b) for a in elems, b in elems]; labels=elems)
+    return FiniteGroup([position(a, b) for a in elems, b in elems]; labels = elems)
 end
 elements(G::FiniteGroup) = 1:size(G.table, 1)
 mul(G::FiniteGroup, g, h) = G.table[g, h]

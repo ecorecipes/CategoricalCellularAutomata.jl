@@ -19,4 +19,6 @@ using Catlab: @present, @program, @relation, FreeCartesianCategory
     include("test_sliding_block_maps.jl")
     include("test_errors.jl")
     include("test_docstrings.jl")
+    include("test_aqua.jl")
+    include("test_jet.jl")
 end

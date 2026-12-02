@@ -12,7 +12,7 @@ time, which suffices for the product order on patterns. A monotone automaton
 preserves the cellwise order of configurations, so runs started from ordered
 initial configurations stay ordered.
 """
-function is_monotone(τ::CellularAutomaton; leq=(<=), codom_leq=leq)
+function is_monotone(τ::CellularAutomaton; leq = (<=), codom_leq = leq)
     A = alphabet(τ.dom)
     n = length(τ.memory)
     for p in _patterns(A, n, "is_monotone")

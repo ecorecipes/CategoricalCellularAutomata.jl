@@ -46,11 +46,11 @@ end
 
 # Disambiguate repeated leaf base paths left-to-right so flattening is strictly associative.
 function _resolve_leaf_paths(leaves::Vector{_OpenLeaf})
-    counts = Dict{Vector{Symbol},Int}()
+    counts = Dict{Vector{Symbol}, Int}()
     for leaf in leaves
         counts[leaf.base_path] = get(counts, leaf.base_path, 0) + 1
     end
-    seen = Dict{Vector{Symbol},Int}()
+    seen = Dict{Vector{Symbol}, Int}()
     used = Set{Vector{Symbol}}()
     resolved = Vector{Vector{Symbol}}(undef, length(leaves))
     for (k, leaf) in enumerate(leaves)
@@ -75,16 +75,18 @@ end
 
 # Build an OpenCAModel from flattened leaves, a union-find over all leaf-layer slots,
 # and explicit outer port / input / output specifications `(name => rep_slot)`.
-function _build_open_composite(leaves::Vector{_OpenLeaf},
-                               slot_ids::Vector{Vector{Int}},
-                               uf::_SlotUF,
-                               outer_ports_spec::Vector{Pair{Symbol,Int}},
-                               outer_inputs_spec::Vector{Pair{Symbol,Int}},
-                               outer_outputs_spec::Vector{Pair{Symbol,Int}};
-                               dims::Integer=2,
-                               space=nothing,
-                               name::Symbol=:composite,
-                               shared_randomness::Bool=false)
+function _build_open_composite(
+        leaves::Vector{_OpenLeaf},
+        slot_ids::Vector{Vector{Int}},
+        uf::_SlotUF,
+        outer_ports_spec::Vector{Pair{Symbol, Int}},
+        outer_inputs_spec::Vector{Pair{Symbol, Int}},
+        outer_outputs_spec::Vector{Pair{Symbol, Int}};
+        dims::Integer = 2,
+        space = nothing,
+        name::Symbol = :composite,
+        shared_randomness::Bool = false
+    )
     L = length(leaves)
     L >= 1 || throw(ArgumentError("an open composite needs at least one leaf model"))
 
@@ -93,18 +95,18 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
 
     # Collect equivalence classes (root slot -> members `(leaf_k, local_j)`).
     root_order = Int[]
-    root_members = Dict{Int,Vector{Tuple{Int,Int}}}()
+    root_members = Dict{Int, Vector{Tuple{Int, Int}}}()
     for k in 1:L, j in eachindex(leaves[k].layers)
         r = _uf_find!(uf, slot_ids[k][j])
         if !haskey(root_members, r)
             push!(root_order, r)
-            root_members[r] = Tuple{Int,Int}[]
+            root_members[r] = Tuple{Int, Int}[]
         end
         push!(root_members[r], (k, j))
     end
 
     # Map roots to outer port names (checking distinct outer ports on distinct classes).
-    root_to_outer = Dict{Int,Symbol}()
+    root_to_outer = Dict{Int, Symbol}()
     used_layer_names = Set{Symbol}()
     ordered_roots = Int[]
     final_outer_ports = Symbol[]
@@ -127,8 +129,8 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
     root_to_name = copy(root_to_outer)
     internal_roots = [r for r in root_order if !haskey(root_to_name, r)]
     # Count preferred local names among internal classes to avoid collisions.
-    preferred_counts = Dict{Symbol,Int}()
-    preferred_name = Dict{Int,Union{Nothing,Symbol}}()
+    preferred_counts = Dict{Symbol, Int}()
+    preferred_name = Dict{Int, Union{Nothing, Symbol}}()
     for r in internal_roots
         lnames = unique(leaves[k].layers[j] for (k, j) in root_members[r])
         if length(lnames) == 1 && !(only(lnames) in used_layer_names)
@@ -161,8 +163,8 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
     end
 
     # Verify single ownership and compatible state variable types per equivalence class.
-    declared = Dict{Symbol,CAC.StateVariable}()
-    layer_has_owner = Dict{Symbol,Bool}()
+    declared = Dict{Symbol, CAC.StateVariable}()
+    layer_has_owner = Dict{Symbol, Bool}()
     for r in ordered_roots
         lname = root_to_name[r]
         owners = Symbol[]
@@ -191,24 +193,29 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
     # Resolve union neighbourhood across all leaves.
     all_graph = all(leaf -> CAC.neighbourhood(leaf.rule) isa CAC.GraphNeighbours, leaves)
     graph = space isa CAC.GraphSpace || (space === nothing && all_graph)
-    lattice = graph ? space :
-              (space === nothing ? CAC.Torus(ntuple(_ -> 201, dims)...) : _large(space))
-    offsets_of = map(leaves) do leaf
-        n = CAC.neighbourhood(leaf.rule)
-        n === nothing &&
-            throw(ArgumentError("the rule of $(join(leaf.base_path, :_)) must name its neighbourhood to be composed"))
-        if graph
+    offsets_of = if graph
+        for leaf in leaves
+            n = CAC.neighbourhood(leaf.rule)
+            n === nothing &&
+                throw(ArgumentError("the rule of $(join(leaf.base_path, :_)) must name its neighbourhood to be composed"))
             n isa CAC.GraphNeighbours ||
                 throw(ArgumentError("on a GraphSpace every leaf rule must read GraphNeighbours(), not $n"))
-            return CartesianIndex{1}[]
         end
-        return collect(CAC.neighbourhood_offsets(n, lattice))
+        [CartesianIndex{1}[] for _ in leaves]
+    else
+        lattice = space === nothing ? CAC.Torus(ntuple(_ -> 201, dims)...) : _large(space)
+        map(leaves) do leaf
+            n = CAC.neighbourhood(leaf.rule)
+            n === nothing &&
+                throw(ArgumentError("the rule of $(join(leaf.base_path, :_)) must name its neighbourhood to be composed"))
+            return collect(CAC.neighbourhood_offsets(n, lattice))
+        end
     end
     union_offsets = graph ? CartesianIndex{1}[] : unique(reduce(vcat, offsets_of))
 
     # Build hierarchical param_paths, seed_paths, targets, and _Box execution descriptors.
-    ppaths = Dict{Vector{Symbol},Any}()
-    spaths = Dict{Vector{Symbol},UInt64}()
+    ppaths = Dict{Vector{Symbol}, Any}()
+    spaths = Dict{Vector{Symbol}, UInt64}()
     targets = Vector{Vector{Symbol}}(undef, L)
     prepared = Vector{_Box}(undef, L)
     for k in 1:L
@@ -219,16 +226,22 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
         for (pn, pv) in pairs(leaf.params)
             ppaths[vcat(rpath, pn)] = pv
         end
-        t_k = Symbol[root_to_name[_uf_find!(uf, slot_ids[k][j])]
-                     for j in eachindex(leaf.layers)]
+        t_k = Symbol[
+            root_to_name[_uf_find!(uf, slot_ids[k][j])]
+                for j in eachindex(leaf.layers)
+        ]
         targets[k] = t_k
         nbrs = graph ? Int[] : Vector{Int}(_positions(offsets_of[k], union_offsets))
-        prepared[k] = _Box(leaf_names[k], leaf.rule, leaf.layers, t_k, leaf.owned, nbrs,
-                           graph, length(leaf.layers) == 1, mix, shared_randomness)
+        prepared[k] = _Box(
+            leaf_names[k], leaf.rule, leaf.layers, t_k, leaf.owned, nbrs,
+            graph, length(leaf.layers) == 1, mix, shared_randomness
+        )
     end
 
-    rule = CAC.LocalRule(_ComposedRule(Tuple(prepared), length(layer_order) == 1),
-                         graph ? CAC.GraphNeighbours() : CAC.Offsets(union_offsets))
+    rule = CAC.LocalRule(
+        _ComposedRule(Tuple(prepared), length(layer_order) == 1),
+        graph ? CAC.GraphNeighbours() : CAC.Offsets(union_offsets)
+    )
     parameters = [CAC.Parameter(leaf_names[k], leaves[k].params) for k in 1:L]
     fields = (;)
     for leaf in leaves
@@ -237,39 +250,55 @@ function _build_open_composite(leaves::Vector{_OpenLeaf},
             throw(ArgumentError("kernel fields $(collect(clash)) are declared by more than one box"))
         fields = merge(fields, leaf.fields)
     end
-    covariates = unique(reduce(vcat, [leaf.covariates for leaf in leaves]; init=Symbol[]))
-    statevars = [CAC.StateVariable(t, declared[t].default; domain=declared[t].domain,
-                                   description=declared[t].description)
-                 for t in layer_order]
-    model = CAC.CAModel(rule; name, states=statevars, parameters, fields, covariates,
-                        description="open composite of " * join(leaf_names, ", "))
+    covariates = unique(reduce(vcat, [leaf.covariates for leaf in leaves]; init = Symbol[]))
+    statevars = [
+        CAC.StateVariable(
+            t, declared[t].default; domain = declared[t].domain,
+            description = declared[t].description
+        )
+            for t in layer_order
+    ]
+    model = CAC.CAModel(
+        rule; name, states = statevars, parameters, fields, covariates,
+        description = "open composite of " * join(leaf_names, ", ")
+    )
 
-    final_inputs = Symbol[root_to_name[_uf_find!(uf, sid)]
-                          for (_, sid) in outer_inputs_spec]
-    final_outputs = Symbol[root_to_name[_uf_find!(uf, sid)]
-                           for (_, sid) in outer_outputs_spec]
+    final_inputs = Symbol[
+        root_to_name[_uf_find!(uf, sid)]
+            for (_, sid) in outer_inputs_spec
+    ]
+    final_outputs = Symbol[
+        root_to_name[_uf_find!(uf, sid)]
+            for (_, sid) in outer_outputs_spec
+    ]
     final_reads = Symbol[p for p in final_outer_ports if !layer_has_owner[p]]
 
-    return OpenCAModel(model, final_outer_ports, final_reads, final_inputs, final_outputs,
-                       ppaths, spaths, leaves, targets, true)
+    return OpenCAModel(
+        model, final_outer_ports, final_reads, final_inputs, final_outputs,
+        ppaths, spaths, leaves, targets, true
+    )
 end
 
 # Populate slot IDs and intra-model layer unions for a sequence of OpenCAModel operands.
-function _collect_operand_slots(operands::AbstractVector{OpenCAModel},
-                                leaf_overrides::Union{Nothing,Vector{Vector{Symbol}}}=nothing)
+function _collect_operand_slots(
+        operands::AbstractVector{OpenCAModel},
+        leaf_overrides::Union{Nothing, Vector{Vector{Symbol}}} = nothing
+    )
     leaves = _OpenLeaf[]
     slot_ids = Vector{Vector{Int}}()
     total_slots = 0
     # Record, for each operand `o`, a Dict mapping each state layer name of `o.model` -> slot id.
-    operand_layer_slot = Vector{Dict{Symbol,Int}}(undef, length(operands))
-    unions_to_apply = Tuple{Int,Int}[]
+    operand_layer_slot = Vector{Dict{Symbol, Int}}(undef, length(operands))
+    unions_to_apply = Tuple{Int, Int}[]
 
     for (idx, op) in enumerate(operands)
-        lmap = Dict{Symbol,Int}()
+        lmap = Dict{Symbol, Int}()
         for (lk, leaf) in enumerate(op._leaves)
             new_leaf = if leaf_overrides !== nothing && !op._composite
-                _OpenLeaf(leaf_overrides[idx], leaf.rule, leaf.layers, leaf.layer_vars,
-                          leaf.owned, leaf.params, leaf.fields, leaf.covariates)
+                _OpenLeaf(
+                    leaf_overrides[idx], leaf.rule, leaf.layers, leaf.layer_vars,
+                    leaf.owned, leaf.params, leaf.fields, leaf.covariates
+                )
             else
                 leaf
             end
@@ -313,8 +342,10 @@ identical [`seed_paths`](@ref), and bit-for-bit identical simulation trajectorie
 Throws [`DomainMismatchError`](@ref) if `length(A.outputs) != length(B.inputs)`, and
 [`LayerConflictError`](@ref) if both `A` and `B` claim write ownership of a glued layer.
 """
-function compose_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=nothing,
-                      name::Union{Nothing,Symbol}=nothing, shared_randomness::Bool=false)
+function compose_open(
+        A::OpenCAModel, B::OpenCAModel; dims::Integer = 2, space = nothing,
+        name::Union{Nothing, Symbol} = nothing, shared_randomness::Bool = false
+    )
     length(A.outputs) == length(B.inputs) ||
         throw(DomainMismatchError("composing open CA models", A.outputs, B.inputs))
     leaves, slot_ids, uf, lmaps = _collect_operand_slots(OpenCAModel[A, B])
@@ -324,9 +355,9 @@ function compose_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=not
         _uf_union!(uf, mapA[outA], mapB[inB])
     end
 
-    in_spec = Pair{Symbol,Int}[p => mapA[p] for p in A.inputs]
-    out_spec = Pair{Symbol,Int}[]
-    in_roots = Dict{Int,Symbol}(_uf_find!(uf, sid) => p for (p, sid) in in_spec)
+    in_spec = Pair{Symbol, Int}[p => mapA[p] for p in A.inputs]
+    out_spec = Pair{Symbol, Int}[]
+    in_roots = Dict{Int, Symbol}(_uf_find!(uf, sid) => p for (p, sid) in in_spec)
     used_in_names = Set{Symbol}(A.inputs)
     for p in B.outputs
         sid = mapB[p]
@@ -341,8 +372,10 @@ function compose_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=not
     end
     ports_spec = vcat(in_spec, out_spec)
     comp_name = name === nothing ? Symbol(A.model.name, :_, B.model.name) : name
-    return _build_open_composite(leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
-                                 dims, space, name=comp_name, shared_randomness)
+    return _build_open_composite(
+        leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
+        dims, space, name = comp_name, shared_randomness
+    )
 end
 
 """
@@ -354,27 +387,29 @@ layers and concatenated input/output port lists. Hierarchical [`param_paths`](@r
 [`seed_paths`](@ref) compose associatively so `(A ⊗ B) ⊗ C` and `A ⊗ (B ⊗ C)` agree on
 paths, seeds and simulation dynamics.
 """
-function otimes_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=nothing,
-                     name::Union{Nothing,Symbol}=nothing, shared_randomness::Bool=false)
+function otimes_open(
+        A::OpenCAModel, B::OpenCAModel; dims::Integer = 2, space = nothing,
+        name::Union{Nothing, Symbol} = nothing, shared_randomness::Bool = false
+    )
     leaves, slot_ids, uf, lmaps = _collect_operand_slots(OpenCAModel[A, B])
     mapA, mapB = lmaps[1], lmaps[2]
 
     # Disambiguate colliding outer port names across A and B only when needed.
-    raw_ports = Pair{Symbol,Int}[]
+    raw_ports = Pair{Symbol, Int}[]
     for p in A.ports
         push!(raw_ports, p => mapA[p])
     end
     for p in B.ports
         push!(raw_ports, p => mapB[p])
     end
-    counts = Dict{Symbol,Int}()
+    counts = Dict{Symbol, Int}()
     for (p, _) in raw_ports
         counts[p] = get(counts, p, 0) + 1
     end
-    seen = Dict{Symbol,Int}()
+    seen = Dict{Symbol, Int}()
     used = Set{Symbol}()
-    root_name = Dict{Int,Symbol}()
-    ports_spec = Pair{Symbol,Int}[]
+    root_name = Dict{Int, Symbol}()
+    ports_spec = Pair{Symbol, Int}[]
     for (p, sid) in raw_ports
         r = _uf_find!(uf, sid)
         nm = if counts[p] == 1 && !(p in used)
@@ -395,7 +430,7 @@ function otimes_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=noth
         push!(ports_spec, nm => sid)
     end
 
-    in_spec = Pair{Symbol,Int}[]
+    in_spec = Pair{Symbol, Int}[]
     for p in A.inputs
         sid = mapA[p]
         push!(in_spec, root_name[_uf_find!(uf, sid)] => sid)
@@ -404,7 +439,7 @@ function otimes_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=noth
         sid = mapB[p]
         push!(in_spec, root_name[_uf_find!(uf, sid)] => sid)
     end
-    out_spec = Pair{Symbol,Int}[]
+    out_spec = Pair{Symbol, Int}[]
     for p in A.outputs
         sid = mapA[p]
         push!(out_spec, root_name[_uf_find!(uf, sid)] => sid)
@@ -414,8 +449,10 @@ function otimes_open(A::OpenCAModel, B::OpenCAModel; dims::Integer=2, space=noth
         push!(out_spec, root_name[_uf_find!(uf, sid)] => sid)
     end
     comp_name = name === nothing ? Symbol(A.model.name, :_otimes_, B.model.name) : name
-    return _build_open_composite(leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
-                                 dims, space, name=comp_name, shared_randomness)
+    return _build_open_composite(
+        leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
+        dims, space, name = comp_name, shared_randomness
+    )
 end
 
 """
@@ -433,15 +470,17 @@ nested `oapply_open`, [`compose_open`](@ref) or [`otimes_open`](@ref) calls, and
 [`param_paths`](@ref) and [`seed_paths`](@ref) are flattened associatively so nested
 wiring-diagram application agrees with applying the flattened composite diagram.
 """
-function oapply_open(d::AbstractUWD, boxes::AbstractVector{<:OpenCAModel};
-                     dims::Integer=2, space=nothing, name::Symbol=:composite,
-                     shared_randomness::Bool=false)
+function oapply_open(
+        d::AbstractUWD, boxes::AbstractVector{<:OpenCAModel};
+        dims::Integer = 2, space = nothing, name::Symbol = :composite,
+        shared_randomness::Bool = false
+    )
     nb = nparts(d, :Box)
     length(boxes) == nb ||
         throw(ArgumentError("the diagram has $nb boxes, but $(length(boxes)) models were given"))
-    boxnames = Symbol.(subpart(d, :name))
+    boxnames = _symbol_vec(subpart(d, :name))
     allunique(boxnames) || throw(ArgumentError("box names must be distinct, got $boxnames"))
-    variables = Symbol.(subpart(d, :variable))
+    variables = _symbol_vec(subpart(d, :variable))
 
     for (b, open) in enumerate(boxes)
         ps = ports(d, b)
@@ -453,7 +492,7 @@ function oapply_open(d::AbstractUWD, boxes::AbstractVector{<:OpenCAModel};
     leaves, slot_ids, uf, lmaps = _collect_operand_slots(OpenCAModel[boxes...], overrides)
 
     # Wire ports attached to the same junction together.
-    junction_rep = Dict{Int,Int}()
+    junction_rep = Dict{Int, Int}()
     for (b, open) in enumerate(boxes)
         ps = ports(d, b)
         lmap = lmaps[b]
@@ -480,9 +519,9 @@ function oapply_open(d::AbstractUWD, boxes::AbstractVector{<:OpenCAModel};
         leaf.owned[j] && push!(owned_roots, _uf_find!(uf, slot_ids[k][j]))
     end
 
-    ports_spec = Pair{Symbol,Int}[]
-    in_spec = Pair{Symbol,Int}[]
-    out_spec = Pair{Symbol,Int}[]
+    ports_spec = Pair{Symbol, Int}[]
+    in_spec = Pair{Symbol, Int}[]
+    out_spec = Pair{Symbol, Int}[]
     seen_j = Set{Int}()
     for j in outer_js
         j in seen_j && continue
@@ -497,12 +536,14 @@ function oapply_open(d::AbstractUWD, boxes::AbstractVector{<:OpenCAModel};
         end
     end
 
-    return _build_open_composite(leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
-                                 dims, space, name, shared_randomness)
+    return _build_open_composite(
+        leaves, slot_ids, uf, ports_spec, in_spec, out_spec;
+        dims, space, name, shared_randomness
+    )
 end
 
 function oapply_open(d::AbstractUWD, boxes::NamedTuple; kwargs...)
-    names = Symbol.(subpart(d, :name))
+    names = _symbol_vec(subpart(d, :name))
     for k in keys(boxes)
         k in names || throw(ArgumentError("the diagram has no box $k; boxes are $names"))
     end

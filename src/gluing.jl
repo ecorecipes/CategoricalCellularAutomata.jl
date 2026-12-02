@@ -30,7 +30,7 @@ with [`slot_graph`](@ref) or [`lattice_patch`](@ref), or by hand with
 space. Maps of slot graphs are Catlab `ACSetTransformation`s, and slot
 graphs have all colimits (pushouts glue them).
 """
-@acset_type SlotGraph(SchSlotGraph, index=[:reader, :read])
+@acset_type SlotGraph(SchSlotGraph, index = [:reader, :read])
 
 const OpenSlotGraphOb, OpenSlotGraph = OpenACSetTypes(SlotGraph, :Cell)
 
@@ -70,7 +70,7 @@ function slot_graph(S::NeighbourhoodSpace)
     add_parts!(g, :Cell, length(S.neighbours))
     n = free_cells(S)
     reader = [i for i in 1:n for _ in S.neighbours[i]]
-    read = reduce(vcat, S.neighbours[1:n]; init=Int[])
+    read = reduce(vcat, S.neighbours[1:n]; init = Int[])
     index = [k for i in 1:n for k in eachindex(S.neighbours[i])]
     add_parts!(g, :Slot, length(reader); reader, read, index)
     return g
@@ -98,8 +98,12 @@ function _slot_list(g::SlotGraph, c)
     slots = incident(g, c, :reader)
     idx = g[slots, :index]
     sort(idx) == 1:length(idx) ||
-        throw(ArgumentError("cell $c has slots numbered $(sort(idx)), not 1:$(length(idx)) " *
-                            "(do two glued patches both update it?)"))
+        throw(
+        ArgumentError(
+            "cell $c has slots numbered $(sort(idx)), not 1:$(length(idx)) " *
+                "(do two glued patches both update it?)"
+        )
+    )
     return g[slots[sortperm(idx)], :read]
 end
 
@@ -113,7 +117,7 @@ give it its slots twice). Halo cells that are read become one cell pinned to
 `boundary` (as beyond a `Constant` edge); with `boundary = nothing` there must
 be none. Halo cells nobody reads are dropped.
 """
-function NeighbourhoodSpace(g::SlotGraph; boundary=nothing)
+function NeighbourhoodSpace(g::SlotGraph; boundary = nothing)
     free = interior_cells(g)
     rank = Dict(c => k for (k, c) in enumerate(free))
     lists = [_slot_list(g, c) for c in free]
@@ -126,12 +130,12 @@ function NeighbourhoodSpace(g::SlotGraph; boundary=nothing)
     open || return NeighbourhoodSpace(neighbours)
     k = maximum(length, neighbours)
     push!(neighbours, fill(pin, k))
-    return NeighbourhoodSpace(neighbours; pinned=Dict{Int,Any}(pin => boundary))
+    return NeighbourhoodSpace(neighbours; pinned = Dict{Int, Any}(pin => boundary))
 end
 
 # A lattice patch: the cells of `dims` (first axis fastest) followed by the halo, the cells of the
 # box padded by `r` on each side that are outside `dims`, in the padded box's order.
-function _patch_layout(dims::NTuple{N,Int}, r::NTuple{N,Int}) where {N}
+function _patch_layout(dims::NTuple{N, Int}, r::NTuple{N, Int}) where {N}
     inner = vec(collect(CartesianIndices(dims)))
     padded = CartesianIndices(ntuple(d -> (1 - r[d]):(dims[d] + r[d]), Val(N)))
     halo = [I for I in padded if !all(d -> 1 <= I[d] <= dims[d], 1:N)]
@@ -141,7 +145,7 @@ end
 function _patch_geometry(space::CAC.Lattice{N}, nbhd) where {N}
     nbhd = something(nbhd, CAC.default_neighbourhood(space))
     offs = collect(CAC.neighbourhood_offsets(nbhd, space))
-    r = ntuple(d -> maximum(o -> abs(o[d]), offs; init=0), Val(N))
+    r = ntuple(d -> maximum(o -> abs(o[d]), offs; init = 0), Val(N))
     return offs, size(space), r
 end
 
@@ -153,7 +157,7 @@ the cells of the lattice in order (first axis fastest), then the halo, the
 positions beyond the edges within the neighbourhood's reach on each axis (as
 `0`, `-1`, … or `n + 1`, …).
 """
-function patch_coordinates(space::CAC.Lattice, nbhd=nothing)
+function patch_coordinates(space::CAC.Lattice, nbhd = nothing)
     _, dims, r = _patch_geometry(space, nbhd)
     return _patch_layout(dims, r)
 end
@@ -172,16 +176,18 @@ strip of positions `1 - r:r` on axis `d` (the halo and the first `r` layers,
 one patch to the low face of another (with [`glue`](@ref)) sets them side by
 side along axis `d`: each one's halo becomes the other's edge cells.
 """
-function lattice_patch(space::CAC.Lattice{N}, nbhd=nothing) where {N}
+function lattice_patch(space::CAC.Lattice{N}, nbhd = nothing) where {N}
     offs, dims, r = _patch_geometry(space, nbhd)
     coords = _patch_layout(dims, r)
     cell = Dict(I => k for (k, I) in enumerate(coords))
     g = SlotGraph{Int}()
     add_parts!(g, :Cell, length(coords))
     n, k = prod(dims), length(offs)
-    add_parts!(g, :Slot, n * k; reader=repeat(1:n; inner=k),
-               read=[cell[coords[i] + o] for i in 1:n for o in offs],
-               index=repeat(1:k, n))
+    add_parts!(
+        g, :Slot, n * k; reader = repeat(1:n; inner = k),
+        read = [cell[coords[i] + o] for i in 1:n for o in offs],
+        index = repeat(1:k, n)
+    )
     padded = ntuple(d -> (1 - r[d]):(dims[d] + r[d]), Val(N))
     faces = FinFunction[]
     for d in 1:N, side in ((1 - r[d]):r[d], (dims[d] - r[d] + 1):(dims[d] + r[d]))
@@ -214,18 +220,20 @@ patches. `algorithm = :catlab` takes it with Catlab's `oapply` for
 structured cospans instead: the same landscape up to the order of its cells,
 but slow beyond a few hundred cells.
 """
-function glue(d::AbstractUWD, patches::Union{AbstractDict,NamedTuple};
-              algorithm::Symbol=:union_find)
+function glue(
+        d::AbstractUWD, patches::Union{AbstractDict, NamedTuple};
+        algorithm::Symbol = :union_find
+    )
     names = Symbol.(subpart(d, :name))
     get_patch(b) = haskey(patches, b) ? patches[b] :
-                   throw(ArgumentError("no patch for box $b; boxes are $(unique(names))"))
+        throw(ArgumentError("no patch for box $b; boxes are $(unique(names))"))
     cospans = [get_patch(b) for b in names]
     for (b, c) in enumerate(cospans)
         length(ports(d, b)) == length(legs(c)) ||
             throw(ArgumentError("box $b ($(names[b])) has $(length(ports(d, b))) ports but its patch $(length(legs(c))) legs"))
     end
     if algorithm === :catlab
-        landscape, colim = oapply(d, cospans; return_colimit=true)
+        landscape, colim = oapply(d, cospans; return_colimit = true)
         inclusions = [_leg_cells(legs(colim)[b]) for b in eachindex(names)]
         return landscape, inclusions
     end
@@ -248,7 +256,7 @@ function _glue_union_find(d::AbstractUWD, cospans)
         return i
     end
     # Identify the cells of every leg on a junction with those of the first leg on it.
-    first_leg = Dict{Int,Vector{Int}}()
+    first_leg = Dict{Int, Vector{Int}}()
     for (b, cospan) in enumerate(cospans), (p, leg) in zip(ports(d, b), legs(cospan))
         j = subpart(d, p, :junction)
         cells = offset[b] .+ _leg_cells(leg)
@@ -273,9 +281,11 @@ function _glue_union_find(d::AbstractUWD, cospans)
     add_parts!(g, :Cell, count)
     for (b, h) in enumerate(apexes)
         nparts(h, :Slot) == 0 && continue
-        add_parts!(g, :Slot, nparts(h, :Slot);
-                   reader=newid[offset[b] .+ h[:reader]], read=newid[offset[b] .+ h[:read]],
-                   index=h[:index])
+        add_parts!(
+            g, :Slot, nparts(h, :Slot);
+            reader = newid[offset[b] .+ h[:reader]], read = newid[offset[b] .+ h[:read]],
+            index = h[:index]
+        )
     end
     outer = map(subpart(d, :outer_junction)) do j
         haskey(first_leg, j) ||
@@ -283,8 +293,10 @@ function _glue_union_find(d::AbstractUWD, cospans)
         return FinFunction(newid[first_leg[j]], count)
     end
     feet = FinSet[FinSet(length(collect(f))) for f in outer]
-    landscape = OpenSlotGraph{Int}(g,
-                                   Multicospan(FinSet(count), FinFunction[outer...], feet))
+    landscape = OpenSlotGraph{Int}(
+        g,
+        Multicospan(FinSet(count), FinFunction[outer...], feet)
+    )
     inclusions = [newid[(offset[b] + 1):offset[b + 1]] for b in eachindex(cospans)]
     return landscape, inclusions
 end

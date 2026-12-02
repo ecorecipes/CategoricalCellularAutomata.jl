@@ -40,16 +40,18 @@ julia> parent(rule90(Configuration(G, [0, 0, 0, 1, 0, 0, 0, 0])))
  0
 ```
 """
-struct CellularAutomaton{G,E,F,D<:FullShift,C<:FullShift}
+struct CellularAutomaton{G, E, F, D <: FullShift, C <: FullShift}
     group::G
     memory::Vector{E}
     rule::F
     dom::D
     codom::C
 end
-function CellularAutomaton(G::_FiniteAlgebra, S::AbstractVector, μ;
-                           dom::Union{FinAlphabet,FullShift},
-                           codom::Union{FinAlphabet,FullShift}=dom)
+function CellularAutomaton(
+        G::_FiniteAlgebra, S::AbstractVector, μ;
+        dom::Union{FinAlphabet, FullShift},
+        codom::Union{FinAlphabet, FullShift} = dom
+    )
     foreach(s -> _check_member(G, s, "memory set"), S)
     allunique(S) || throw(ArgumentError("the memory set has repeated elements: $S"))
     return CellularAutomaton(G, collect(S), μ, _shift_over(dom, G), _shift_over(codom, G))
@@ -97,7 +99,7 @@ function Base.:^(τ::CellularAutomaton, n::Integer)
     n >= 1 || throw(ArgumentError("a power of a cellular automaton needs n ≥ 1, got $n"))
     τ.dom == τ.codom ||
         throw(DomainMismatchError("a power of a cellular automaton", τ.dom, τ.codom))
-    return foldl((a, _) -> _compose(a, τ), 2:n; init=τ)
+    return foldl((a, _) -> _compose(a, τ), 2:n; init = τ)
 end
 
 function Base.show(io::IO, τ::CellularAutomaton)

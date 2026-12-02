@@ -2,10 +2,10 @@ module CategoricalCellularAutomataFiniteKernelsExt
 
 using CategoricalCellularAutomata
 using CategoricalCellularAutomata: CAC, CoarseningBound, global_configurations,
-                                   global_transition_matrix
+    global_transition_matrix
 using FiniteKernels: FiniteAxis, FiniteSpace, FiniteKernel
 
-function _to_symbol_label(x, prefix::Symbol=:s)
+function _to_symbol_label(x, prefix::Symbol = :s)
     x isa Symbol && return x
     if x isa Tuple || x isa AbstractVector
         return Symbol(prefix, :_, join((string(v) for v in x), :_))
@@ -41,10 +41,12 @@ function _obs_nunits(obs::CAC.Observation, sample_u)
     return length(sample_u)
 end
 
-function _obs_column_for_state(obs::CAC.Observation, u, nunits::Int,
-                               obs_units::Vector{Int}, unit_vals::Vector)
+function _obs_column_for_state(
+        obs::CAC.Observation, u, nunits::Int,
+        obs_units::Vector{Int}, unit_vals::Vector
+    )
     T = eltype(unit_vals)
-    y_probe = Vector{Union{Missing,T}}(missing, nunits)
+    y_probe = Vector{Union{Missing, T}}(missing, nunits)
     n_out = length(unit_vals)
     q = Vector{Float64}(undef, n_out)
     col = Float64[1.0]
@@ -67,13 +69,15 @@ end
 
 function _is_config_or_macrostate(x)
     return x isa AbstractArray || x isa NamedTuple || x isa Configuration ||
-           x isa AbstractDict || x isa Pair
+        x isa AbstractDict || x isa Pair
 end
 
-function _build_obs_kernel_from_entries(obs::CAC.Observation, entries::AbstractVector,
-                                        state_labels, domain_name::Symbol,
-                                        outcome_name::Symbol, mask,
-                                        max_outcomes::Integer)
+function _build_obs_kernel_from_entries(
+        obs::CAC.Observation, entries::AbstractVector,
+        state_labels, domain_name::Symbol,
+        outcome_name::Symbol, mask,
+        max_outcomes::Integer
+    )
     isempty(entries) &&
         throw(ArgumentError("observation_kernel requires at least one configuration or macrostate"))
     unit_labels, unit_vals = _unit_outcome_spec(obs.link)
@@ -92,8 +96,8 @@ function _build_obs_kernel_from_entries(obs::CAC.Observation, entries::AbstractV
     end
 
     first_state = payloads[1] isa AbstractDict ?
-                  _extract_config_entry(first(keys(payloads[1]))) :
-                  payloads[1]
+        _extract_config_entry(first(keys(payloads[1]))) :
+        payloads[1]
     nunits = _obs_nunits(obs, first_state)
     obs_units = if mask === nothing
         collect(1:nunits)
@@ -123,8 +127,12 @@ function _build_obs_kernel_from_entries(obs::CAC.Observation, entries::AbstractV
     codom_space = if length(obs_units) == 1
         FiniteSpace(outcome_name, copy(unit_labels))
     else
-        FiniteSpace([FiniteAxis(Symbol(outcome_name, :_, j), copy(unit_labels))
-                     for j in obs_units])
+        FiniteSpace(
+            [
+                FiniteAxis(Symbol(outcome_name, :_, j), copy(unit_labels))
+                    for j in obs_units
+            ]
+        )
     end
 
     M = Matrix{Float64}(undef, Int(n_outcomes), length(payloads))
@@ -139,10 +147,12 @@ function _build_obs_kernel_from_entries(obs::CAC.Observation, entries::AbstractV
                 (isfinite(wf) && wf >= 0.0) ||
                     throw(ArgumentError("macrostate weights must be finite and nonnegative, got $w"))
                 total_w += wf
-                col .+= wf .* _obs_column_for_state(obs, _extract_config_entry(u), nunits,
-                                                    obs_units, unit_vals)
+                col .+= wf .* _obs_column_for_state(
+                    obs, _extract_config_entry(u), nunits,
+                    obs_units, unit_vals
+                )
             end
-            isapprox(total_w, 1.0; atol=1e-8) ||
+            isapprox(total_w, 1.0; atol = 1.0e-8) ||
                 throw(ArgumentError("macrostate distribution weights at index $i sum to $total_w, not 1"))
             M[:, i] .= col
         else
@@ -151,19 +161,21 @@ function _build_obs_kernel_from_entries(obs::CAC.Observation, entries::AbstractV
     end
 
     table = reshape(M, (size(codom_space)..., size(dom_space)...))
-    return FiniteKernel(dom_space, codom_space, table; check=true)
+    return FiniteKernel(dom_space, codom_space, table; check = true)
 end
 
-function CategoricalCellularAutomata.observation_kernel(obs::CAC.Observation,
-                                                        alphabet::FinAlphabet;
-                                                        ncells::Union{Nothing,Integer}=nothing,
-                                                        domain_name::Symbol=:Configuration,
-                                                        outcome_name::Symbol=:Observation,
-                                                        state_labels=nothing,
-                                                        mask=nothing,
-                                                        factorize_domain::Bool=false,
-                                                        max_states::Integer=4096,
-                                                        max_outcomes::Integer=4096)
+function CategoricalCellularAutomata.observation_kernel(
+        obs::CAC.Observation,
+        alphabet::FinAlphabet;
+        ncells::Union{Nothing, Integer} = nothing,
+        domain_name::Symbol = :Configuration,
+        outcome_name::Symbol = :Observation,
+        state_labels = nothing,
+        mask = nothing,
+        factorize_domain::Bool = false,
+        max_states::Integer = 4096,
+        max_outcomes::Integer = 4096
+    )
     _unit_outcome_spec(obs.link)
     nc = if obs.footprint !== nothing
         if ncells !== nothing && Int(ncells) != obs.footprint.ncells
@@ -183,68 +195,84 @@ function CategoricalCellularAutomata.observation_kernel(obs::CAC.Observation,
         throw(ArgumentError("observation_kernel would enumerate $total configurations ($(length(vals))^$nc), exceeding max_states = $max_states"))
 
     configs = vec([collect(tup) for tup in Iterators.product(ntuple(_ -> vals, nc)...)])
-    k = _build_obs_kernel_from_entries(obs, configs, state_labels, domain_name,
-                                       outcome_name, mask, max_outcomes)
+    k = _build_obs_kernel_from_entries(
+        obs, configs, state_labels, domain_name,
+        outcome_name, mask, max_outcomes
+    )
     if !factorize_domain
         return k
     end
     cell_labels = _unique_symbol_labels(vals, :v)
     dom_space = FiniteSpace([FiniteAxis(Symbol(:cell_, i), copy(cell_labels)) for i in 1:nc])
     table = reshape(k.table, (size(k.codom)..., size(dom_space)...))
-    return FiniteKernel(dom_space, k.codom, table; check=true)
+    return FiniteKernel(dom_space, k.codom, table; check = true)
 end
 
-function CategoricalCellularAutomata.observation_kernel(obs::CAC.Observation,
-                                                        items::AbstractVector;
-                                                        ncells::Union{Nothing,Integer}=nothing,
-                                                        domain_name::Symbol=:State,
-                                                        outcome_name::Symbol=:Observation,
-                                                        state_labels=nothing,
-                                                        mask=nothing,
-                                                        factorize_domain::Bool=false,
-                                                        max_states::Integer=4096,
-                                                        max_outcomes::Integer=4096)
+function CategoricalCellularAutomata.observation_kernel(
+        obs::CAC.Observation,
+        items::AbstractVector;
+        ncells::Union{Nothing, Integer} = nothing,
+        domain_name::Symbol = :State,
+        outcome_name::Symbol = :Observation,
+        state_labels = nothing,
+        mask = nothing,
+        factorize_domain::Bool = false,
+        max_states::Integer = 4096,
+        max_outcomes::Integer = 4096
+    )
     isempty(items) &&
         throw(ArgumentError("observation_kernel requires a non-empty alphabet or configuration list"))
     if all(_is_config_or_macrostate, items)
-        return _build_obs_kernel_from_entries(obs, items, state_labels, domain_name,
-                                              outcome_name, mask, max_outcomes)
+        return _build_obs_kernel_from_entries(
+            obs, items, state_labels, domain_name,
+            outcome_name, mask, max_outcomes
+        )
     end
-    return CategoricalCellularAutomata.observation_kernel(obs, FinAlphabet(items); ncells,
-                                                          domain_name, outcome_name,
-                                                          state_labels, mask,
-                                                          factorize_domain, max_states,
-                                                          max_outcomes)
+    return CategoricalCellularAutomata.observation_kernel(
+        obs, FinAlphabet(items); ncells,
+        domain_name, outcome_name,
+        state_labels, mask,
+        factorize_domain, max_states,
+        max_outcomes
+    )
 end
 
-function CategoricalCellularAutomata.observation_kernel(F::CAC.Footprint,
-                                                        alphabet_or_configs::Union{FinAlphabet,
-                                                                                   AbstractVector};
-                                                        signal=identity,
-                                                        readout=identity,
-                                                        domain_name::Symbol=:Configuration,
-                                                        outcome_name::Symbol=:Observation,
-                                                        outcome_labels=nothing,
-                                                        state_labels=nothing,
-                                                        max_states::Integer=4096)
+function CategoricalCellularAutomata.observation_kernel(
+        F::CAC.Footprint,
+        alphabet_or_configs::Union{
+            FinAlphabet,
+            AbstractVector,
+        };
+        signal = identity,
+        readout = identity,
+        domain_name::Symbol = :Configuration,
+        outcome_name::Symbol = :Observation,
+        outcome_labels = nothing,
+        state_labels = nothing,
+        max_states::Integer = 4096
+    )
     configs, dom_labels = if alphabet_or_configs isa FinAlphabet ||
-                             (!isempty(alphabet_or_configs) &&
-                              !all(_is_config_or_macrostate, alphabet_or_configs))
+            (
+            !isempty(alphabet_or_configs) &&
+                !all(_is_config_or_macrostate, alphabet_or_configs)
+        )
         vals = alphabet_or_configs isa FinAlphabet ? alphabet_or_configs.values :
-               collect(alphabet_or_configs)
+            collect(alphabet_or_configs)
         nc = F.ncells
         total = big(length(vals))^nc
         total <= max_states ||
             throw(ArgumentError("observation_kernel would enumerate $total configurations ($(length(vals))^$nc), exceeding max_states = $max_states"))
         cfgs = vec([collect(tup) for tup in Iterators.product(ntuple(_ -> vals, nc)...)])
         lbls = state_labels === nothing ? _unique_symbol_labels(cfgs, :cfg) :
-               Symbol[Symbol(l) for l in state_labels]
+            Symbol[Symbol(l) for l in state_labels]
         cfgs, lbls
     else
         isempty(alphabet_or_configs) &&
             throw(ArgumentError("observation_kernel requires at least one configuration"))
-        cfgs = [_extract_config_entry(e isa Pair ? last(e) : e)
-                for e in alphabet_or_configs]
+        cfgs = [
+            _extract_config_entry(e isa Pair ? last(e) : e)
+                for e in alphabet_or_configs
+        ]
         lbls = if state_labels !== nothing
             Symbol[Symbol(l) for l in state_labels]
         elseif all(e -> e isa Pair, alphabet_or_configs)
@@ -272,52 +300,60 @@ function CategoricalCellularAutomata.observation_kernel(F::CAC.Footprint,
     end
     dom_space = FiniteSpace(domain_name, dom_labels)
     codom_space = FiniteSpace(outcome_name, y_labels)
-    return FiniteKernel(dom_space, codom_space, M; check=true)
+    return FiniteKernel(dom_space, codom_space, M; check = true)
 end
 
 # ------------------------------------------------------------------ transition_kernel
 
-function CategoricalCellularAutomata.transition_kernel(ca::CAC.CAModel,
-                                                       space::CAC.AbstractSpace;
-                                                       space_name::Symbol=:State,
-                                                       state_labels=nothing,
-                                                       p=nothing,
-                                                       alg::CAC.AbstractScheme=CAC.Synchronous(),
-                                                       t::Integer=0,
-                                                       cells=nothing,
-                                                       covariates=(;),
-                                                       fields=(;),
-                                                       mask=nothing,
-                                                       max_states::Integer=4096)
+function CategoricalCellularAutomata.transition_kernel(
+        ca::CAC.CAModel,
+        space::CAC.AbstractSpace;
+        space_name::Symbol = :State,
+        state_labels = nothing,
+        p = nothing,
+        alg::CAC.AbstractScheme = CAC.Synchronous(),
+        t::Integer = 0,
+        cells = nothing,
+        covariates = (;),
+        fields = (;),
+        mask = nothing,
+        max_states::Integer = 4096
+    )
     configs = global_configurations(ca, space; cells, max_states)
-    K = global_transition_matrix(ca, space; p, alg, t, cells, covariates, fields, mask,
-                                 max_states)
+    K = global_transition_matrix(
+        ca, space; p, alg, t, cells, covariates, fields, mask,
+        max_states
+    )
     lbls = state_labels === nothing ? _unique_symbol_labels(configs, :cfg) :
-           Symbol[Symbol(l) for l in state_labels]
+        Symbol[Symbol(l) for l in state_labels]
     S = FiniteSpace(space_name, lbls)
-    return FiniteKernel(S, S, K; check=true)
+    return FiniteKernel(S, S, K; check = true)
 end
 
-function CategoricalCellularAutomata.transition_kernel(T::StochasticCA;
-                                                       space_name::Symbol=:State,
-                                                       state_labels=nothing,
-                                                       max_states::Integer=4096)
+function CategoricalCellularAutomata.transition_kernel(
+        T::StochasticCA;
+        space_name::Symbol = :State,
+        state_labels = nothing,
+        max_states::Integer = 4096
+    )
     configs = global_configurations(T; max_states)
     K = global_transition_matrix(T; max_states)
     lbls = state_labels === nothing ?
-           _unique_symbol_labels([parent(c) for c in configs], :cfg) :
-           Symbol[Symbol(l) for l in state_labels]
+        _unique_symbol_labels([parent(c) for c in configs], :cfg) :
+        Symbol[Symbol(l) for l in state_labels]
     S = FiniteSpace(space_name, lbls)
-    return FiniteKernel(S, S, K; check=true)
+    return FiniteKernel(S, S, K; check = true)
 end
 
-function CategoricalCellularAutomata.transition_kernel(b::CoarseningBound;
-                                                       space_name::Symbol=:Macrostate,
-                                                       state_labels=nothing)
+function CategoricalCellularAutomata.transition_kernel(
+        b::CoarseningBound;
+        space_name::Symbol = :Macrostate,
+        state_labels = nothing
+    )
     lbls = state_labels === nothing ? _unique_symbol_labels(b.macrostates, :m) :
-           Symbol[Symbol(l) for l in state_labels]
+        Symbol[Symbol(l) for l in state_labels]
     S = FiniteSpace(space_name, lbls)
-    return FiniteKernel(S, S, b.lumped_matrix; check=true)
+    return FiniteKernel(S, S, b.lumped_matrix; check = true)
 end
 
 function CategoricalCellularAutomata.transition_kernel(lump::NamedTuple; kwargs...)

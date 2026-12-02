@@ -24,9 +24,11 @@ them.
 """
 struct NeighbourhoodSpace
     neighbours::Vector{Vector{Int}}
-    pinned::Dict{Int,Any}
-    function NeighbourhoodSpace(neighbours::Vector{Vector{Int}};
-                                pinned::AbstractDict=Dict{Int,Any}())
+    pinned::Dict{Int, Any}
+    function NeighbourhoodSpace(
+            neighbours::Vector{Vector{Int}};
+            pinned::AbstractDict = Dict{Int, Any}()
+        )
         n = length(neighbours)
         for (i, ns) in enumerate(neighbours), j in ns
             1 <= j <= n || throw(ArgumentError("cell $i has neighbour $j outside 1:$n"))
@@ -37,7 +39,7 @@ struct NeighbourhoodSpace
         free = n - length(pinned)
         all(c -> c > free, keys(pinned)) ||
             throw(ArgumentError("pinned cells must come after the free cells"))
-        return new(neighbours, Dict{Int,Any}(pinned))
+        return new(neighbours, Dict{Int, Any}(pinned))
     end
 end
 
@@ -51,13 +53,13 @@ free_cells(S::NeighbourhoodSpace) = length(S.neighbours) - length(S.pinned)
 function Base.show(io::IO, S::NeighbourhoodSpace)
     k = unique(length.(S.neighbours[1:free_cells(S)]))
     slots = length(k) == 1 ? "$(only(k)) neighbour slots" :
-            "neighbour lists of $(extrema(k)) cells"
+        "neighbour lists of $(extrema(k)) cells"
     pins = isempty(S.pinned) ? "" : ", $(length(S.pinned)) pinned"
     return print(io, "NeighbourhoodSpace(", free_cells(S), " cells, ", slots, pins, ")")
 end
 function Base.:(==)(S::NeighbourhoodSpace, T::NeighbourhoodSpace)
     return S.neighbours == T.neighbours &&
-           S.pinned == T.pinned
+        S.pinned == T.pinned
 end
 
 # One axis of a lattice: the index read at position j, or `nothing` beyond a Constant edge.
@@ -79,9 +81,13 @@ function _pinned_value(sample::NamedTuple{K}, v::NamedTuple) where {K}
     unknown = Tuple(k for k in keys(v) if !(k in K))
     isempty(unknown) ||
         throw(ArgumentError("pinned boundary $(repr(v)) names unknown layer(s) $unknown; cell layers are $K"))
-    return NamedTuple{K}(Tuple(haskey(v, k) ?
-                               convert(typeof(getfield(sample, k)), getfield(v, k)) :
-                               convert(typeof(getfield(sample, k)), 0) for k in K))
+    return NamedTuple{K}(
+        Tuple(
+            haskey(v, k) ?
+                convert(typeof(getfield(sample, k)), getfield(v, k)) :
+                convert(typeof(getfield(sample, k)), 0) for k in K
+        )
+    )
 end
 function _pinned_value(sample::NamedTuple{K}, v) where {K}
     return NamedTuple{K}(Tuple(convert(typeof(getfield(sample, k)), v) for k in K))
@@ -109,15 +115,15 @@ The second form gives the Cayley space of a cellular automaton over a torus
 or cyclic group: each cell's neighbours are the cells its memory set reads,
 the identity left out.
 """
-function neighbourhood_space(space::CAC.Lattice{N}, nbhd=nothing) where {N}
+function neighbourhood_space(space::CAC.Lattice{N}, nbhd = nothing) where {N}
     nbhd = something(nbhd, CAC.default_neighbourhood(space))
     offs = collect(CAC.neighbourhood_offsets(nbhd, space))
     dims = size(space)
     bds = CAC.boundaries(space)
     lin = LinearIndices(dims)
     n = prod(dims)
-    pinned = Dict{Int,Any}()
-    pin_of = Dict{Any,Int}()
+    pinned = Dict{Int, Any}()
+    pin_of = Dict{Any, Int}()
     pin(v) = get!(pin_of, v) do
         c = n + length(pin_of) + 1
         pinned[c] = v
@@ -137,12 +143,12 @@ function neighbourhood_space(space::CAC.Lattice{N}, nbhd=nothing) where {N}
     end
     return NeighbourhoodSpace(lists; pinned)
 end
-function neighbourhood_space(space::CAC.GraphSpace, nbhd=nothing)
+function neighbourhood_space(space::CAC.GraphSpace, nbhd = nothing)
     nbhd === nothing || nbhd isa CAC.GraphNeighbours ||
         throw(ArgumentError("a GraphSpace reads its neighbours through GraphNeighbours(), not $nbhd"))
     return NeighbourhoodSpace([copy(ns) for ns in space.neighbours])
 end
-function neighbourhood_space(τ::CellularAutomaton{<:Union{CyclicGroup,TorusGroup}})
+function neighbourhood_space(τ::CellularAutomaton{<:Union{CyclicGroup, TorusGroup}})
     G = group(τ)
     others = [m for m in τ.memory if m != identity_element(G)]
     return neighbourhood_space(torus_space(G), CAC.Offsets([_offset(G, g) for g in others]))
@@ -157,9 +163,11 @@ cell `g` reads `g + s` for each generator `s`, in order. A square torus with
 von Neumann or Moore neighbours and a hexagonal torus are Cayley spaces of the
 same group `Z_n × Z_m` with different generators.
 """
-function cayley_space(G::Union{CyclicGroup,TorusGroup}, generators::AbstractVector)
-    offs = [_offset(G, G isa CyclicGroup ? mod(s, G.n) : mod.(Tuple(s), G.dims))
-            for s in generators]
+function cayley_space(G::Union{CyclicGroup, TorusGroup}, generators::AbstractVector)
+    offs = [
+        _offset(G, G isa CyclicGroup ? mod(s, G.n) : mod.(Tuple(s), G.dims))
+            for s in generators
+    ]
     return neighbourhood_space(torus_space(G), CAC.Offsets(offs))
 end
 
@@ -186,8 +194,10 @@ function apply_local(f, S::NeighbourhoodSpace, x::AbstractVector)
     end
     return [f(x[i], Tuple(full[j] for j in S.neighbours[i])) for i in 1:n]
 end
-function apply_local(rule::CAC.AbstractRule, S::NeighbourhoodSpace, x::AbstractVector;
-                     p=nothing)
+function apply_local(
+        rule::CAC.AbstractRule, S::NeighbourhoodSpace, x::AbstractVector;
+        p = nothing
+    )
     out = apply_local(S, x) do c, nbrs
         ctx = CAC.CellContext(p, CartesianIndex(1), 0, 1, 0)
         return CAC.local_rule(rule, c, nbrs, ctx)
@@ -221,8 +231,10 @@ struct SpaceMorphism
     codom::NeighbourhoodSpace
     map::Vector{Int}
     slots::Vector{Vector{Int}}
-    function SpaceMorphism(dom::NeighbourhoodSpace, codom::NeighbourhoodSpace,
-                           map::AbstractVector{<:Integer}, slots=nothing)
+    function SpaceMorphism(
+            dom::NeighbourhoodSpace, codom::NeighbourhoodSpace,
+            map::AbstractVector{<:Integer}, slots = nothing
+        )
         length(map) == free_cells(dom) ||
             throw(ArgumentError("the map gives $(length(map)) images for $(free_cells(dom)) cells"))
         all(c -> 1 <= c <= free_cells(codom), map) ||
@@ -280,7 +292,7 @@ space the codomain was built from (an array, or a `NamedTuple` of arrays, one
 per layer, pulled back layer by layer). The result is a vector, or, given the
 CellularAutomataCore `space` the domain was built from, a state of that space.
 """
-function pullback(f::SpaceMorphism, x::AbstractArray; space=nothing)
+function pullback(f::SpaceMorphism, x::AbstractArray; space = nothing)
     length(x) == free_cells(f.codom) ||
         throw(ArgumentError("the configuration has $(length(x)) cells, the codomain $(free_cells(f.codom))"))
     y = vec(x)[f.map]
@@ -289,7 +301,7 @@ function pullback(f::SpaceMorphism, x::AbstractArray; space=nothing)
         throw(ArgumentError("$space has $(prod(size(space))) cells, the domain $(length(f.map))"))
     return reshape(y, size(space))
 end
-function pullback(f::SpaceMorphism, u::NamedTuple; space=nothing)
+function pullback(f::SpaceMorphism, u::NamedTuple; space = nothing)
     return map(x -> pullback(f, x; space), u)
 end
 
@@ -305,16 +317,16 @@ function _moved_keywords(prob::CAC.CAProblem, callback, what::AbstractString)
             throw(ArgumentError("$what: the problem has a callback, written for its own state and space; give the new problem's with `callback=` (`nothing` for none)"))
         return kw
     end
-    rest = Base.structdiff(kw, (; callback=nothing))
+    rest = Base.structdiff(kw, (; callback = nothing))
     return callback === nothing ? rest : merge(rest, (; callback))
 end
 
 # A rule pulled back along a map of spaces: the cell `y` of the domain runs the rule of its image
 # `φ(y)`, reading its neighbours in the image's slot order and drawing the image's random numbers.
-struct _PulledBackRule{R<:CAC.AbstractRule} <: CAC.AbstractRule
+struct _PulledBackRule{R <: CAC.AbstractRule} <: CAC.AbstractRule
     rule::R
     map::Vector{Int}                          # the image of each cell
-    order::Union{Nothing,Vector{Vector{Int}}} # inverse slot permutations; nothing if all trivial
+    order::Union{Nothing, Vector{Vector{Int}}} # inverse slot permutations; nothing if all trivial
 end
 
 _reorder(nbrs::Tuple, o) = ntuple(k -> @inbounds(nbrs[o[k]]), length(nbrs))
@@ -323,8 +335,10 @@ _reorder(nbrs::AbstractVector, o) = nbrs[o]
 @inline function CAC.local_rule(r::_PulledBackRule, cell, nbrs, ctx)
     y = ctx.cellid
     nb = r.order === nothing ? nbrs : _reorder(nbrs, r.order[y])
-    c = CAC.CellContext(ctx.p, ctx.index, ctx.t, r.map[y], ctx.seed, ctx.covariates,
-                        ctx.fields)
+    c = CAC.CellContext(
+        ctx.p, ctx.index, ctx.t, r.map[y], ctx.seed, ctx.covariates,
+        ctx.fields
+    )
     return CAC.local_rule(r.rule, cell, nb, c)
 end
 CAC.neighbourhood(r::_PulledBackRule) = CAC.neighbourhood(r.rule)
@@ -368,31 +382,45 @@ a callback raises `ArgumentError` unless `callback` gives the new problem's
 (`nothing` for none); whether a given callback commutes with the map has to be
 checked by running both problems.
 """
-function pullback(f::SpaceMorphism, prob::CAC.CAProblem; space::CAC.AbstractSpace,
-                  callback=_UNSET)
+function pullback(
+        f::SpaceMorphism, prob::CAC.CAProblem; space::CAC.AbstractSpace,
+        callback = _UNSET
+    )
     rule = prob.rule
-    rule isa Union{CAC.EventRule,CAC.BlockRule} &&
+    rule isa Union{CAC.EventRule, CAC.BlockRule} &&
         throw(ArgumentError("cannot pull back $rule: only rules stepped cell by cell in discrete time"))
     is_morphism(f) ||
         throw(ArgumentError("the map does not preserve neighbours, so it cannot move a problem"))
     nbhd = CAC.neighbourhood(rule)
     codom = neighbourhood_space(prob.space, nbhd)
     codom == f.codom ||
-        throw(DomainMismatchError("pulling a problem back along a map of spaces (the problem's space)",
-                                  f.codom, codom))
+        throw(
+        DomainMismatchError(
+            "pulling a problem back along a map of spaces (the problem's space)",
+            f.codom, codom
+        )
+    )
     dom = neighbourhood_space(space, nbhd)
     dom == f.dom ||
-        throw(DomainMismatchError("pulling a problem back along a map of spaces (the new space)",
-                                  f.dom, dom))
-    keywords = _moved_keywords(prob, callback,
-                               "pulling a problem back along a map of spaces")
+        throw(
+        DomainMismatchError(
+            "pulling a problem back along a map of spaces (the new space)",
+            f.dom, dom
+        )
+    )
+    keywords = _moved_keywords(
+        prob, callback,
+        "pulling a problem back along a map of spaces"
+    )
     trivial = all(σ -> σ == eachindex(σ), f.slots)
     pulled = _PulledBackRule(rule, f.map, trivial ? nothing : map(invperm, f.slots))
     covariates = map(a -> _pull_covariate(f, a, prob.space, space), prob.covariates)
     mask = prob.mask === nothing ? nothing : pullback(f, prob.mask; space)
     user_fields = Base.structdiff(prob.field_specs, CAC.fields(rule))
-    return CAC.CAProblem(pulled, pullback(f, prob.u0; space), prob.tspan, prob.p; space,
-                         seed=prob.seed, covariates, fields=user_fields, mask, keywords...)
+    return CAC.CAProblem(
+        pulled, pullback(f, prob.u0; space), prob.tspan, prob.p; space,
+        seed = prob.seed, covariates, fields = user_fields, mask, keywords...
+    )
 end
 
 """
@@ -403,17 +431,19 @@ sides are multiples of `small`'s: cell `I` goes to `mod1(I, size(small))`. It
 preserves neighbours slot by slot, so a cellular automaton on `small` is the
 one on `big` restricted to periodic configurations.
 """
-function covering(big::CAC.Lattice, small::CAC.Lattice, nbhd=nothing)
+function covering(big::CAC.Lattice, small::CAC.Lattice, nbhd = nothing)
     all(b -> b isa CAC.Periodic, CAC.boundaries(big)) &&
-    all(b -> b isa CAC.Periodic, CAC.boundaries(small)) ||
+        all(b -> b isa CAC.Periodic, CAC.boundaries(small)) ||
         throw(ArgumentError("a covering needs two lattices with periodic edges"))
     db, ds = size(big), size(small)
     length(db) == length(ds) && all(iszero, db .% ds) ||
         throw(ArgumentError("the sides of $big must be multiples of those of $small"))
     lin = LinearIndices(ds)
     map = [lin[CartesianIndex(mod1.(Tuple(I), ds))] for I in CartesianIndices(db)]
-    return SpaceMorphism(neighbourhood_space(big, nbhd), neighbourhood_space(small, nbhd),
-                         vec(map))
+    return SpaceMorphism(
+        neighbourhood_space(big, nbhd), neighbourhood_space(small, nbhd),
+        vec(map)
+    )
 end
 
 """
@@ -427,9 +457,9 @@ so the slots are permuted (an offset `o` to the offset with that axis's
 component negated); the neighbourhood must contain those offsets. Only rules
 symmetric under these reflections commute with pulling back along it.
 """
-function reflection_fold(space::CAC.Lattice{N,CAC.Square}, nbhd=nothing) where {N}
+function reflection_fold(space::CAC.Lattice{N, CAC.Square}, nbhd = nothing) where {N}
     bds = CAC.boundaries(space)
-    all(b -> b isa Union{CAC.Periodic,CAC.Reflecting}, bds) ||
+    all(b -> b isa Union{CAC.Periodic, CAC.Reflecting}, bds) ||
         throw(ArgumentError("reflection_fold needs Reflecting or Periodic edges, got $bds"))
     mirrored = map(b -> b isa CAC.Reflecting, bds)
     any(mirrored) || throw(ArgumentError("$space has no Reflecting edge to fold"))
@@ -440,8 +470,14 @@ function reflection_fold(space::CAC.Lattice{N,CAC.Square}, nbhd=nothing) where {
     slot = Dict(o => i for (i, o) in enumerate(offs))
     lin = LinearIndices(dims)
     cells = CartesianIndices(size(big))
-    image = [lin[ntuple(d -> mirrored[d] && Y[d] > dims[d] ? 2dims[d] + 1 - Y[d] : Y[d],
-                        Val(N))...] for Y in cells]
+    image = [
+        lin[
+            ntuple(
+                d -> mirrored[d] && Y[d] > dims[d] ? 2dims[d] + 1 - Y[d] : Y[d],
+                Val(N)
+            )...,
+        ] for Y in cells
+    ]
     slots = map(cells) do Y
         flip = ntuple(d -> mirrored[d] && Y[d] > dims[d], Val(N))
         return map(offs) do o
@@ -451,13 +487,15 @@ function reflection_fold(space::CAC.Lattice{N,CAC.Square}, nbhd=nothing) where {
             return slot[o2]
         end
     end
-    return SpaceMorphism(neighbourhood_space(big, nbhd), neighbourhood_space(space, nbhd),
-                         vec(image), vec(slots))
+    return SpaceMorphism(
+        neighbourhood_space(big, nbhd), neighbourhood_space(space, nbhd),
+        vec(image), vec(slots)
+    )
 end
 
 function Base.:(==)(f::SpaceMorphism, g::SpaceMorphism)
     return f.dom == g.dom && f.codom == g.codom &&
-           f.map == g.map && f.slots == g.slots
+        f.map == g.map && f.slots == g.slots
 end
 
 function _space_id(S::NeighbourhoodSpace)
@@ -473,7 +511,7 @@ function _space_compose(f::SpaceMorphism, g::SpaceMorphism)
     return SpaceMorphism(f.dom, g.codom, g.map[f.map], slots)
 end
 
-@instance ThCategory{NeighbourhoodSpace,SpaceMorphism} begin
+@instance ThCategory{NeighbourhoodSpace, SpaceMorphism} begin
     dom(f::SpaceMorphism) = f.dom
     codom(f::SpaceMorphism) = f.codom
     id(S::NeighbourhoodSpace) = _space_id(S)

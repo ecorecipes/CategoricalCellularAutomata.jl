@@ -6,7 +6,7 @@
 using Catlab: apex, legs, nparts, add_parts!, FinFunction
 
 # The map from the closed landscape to a core lattice, by the coordinates of each patch's cells.
-function landscape_map(landscape, inclusions, offsets, patch, nbhd, core; boundary=0)
+function landscape_map(landscape, inclusions, offsets, patch, nbhd, core; boundary = 0)
     g = apex(landscape)
     S = NeighbourhoodSpace(g; boundary)
     rank = Dict(c => k for (k, c) in enumerate(interior_cells(g)))
@@ -25,13 +25,13 @@ function landscape_map(landscape, inclusions, offsets, patch, nbhd, core; bounda
 end
 function is_iso(f)
     return is_morphism(f) && sort(f.map) == 1:free_cells(f.codom) &&
-           free_cells(f.dom) == free_cells(f.codom)
+        free_cells(f.dom) == free_cells(f.codom)
 end
 
 # The two colimits agree up to the order of cells: the inclusions induce a bijection of cells
 # that carries the slots of one onto the slots of the other.
 function same_colimit(d, patches)
-    (L1, ι1), (L2, ι2) = glue(d, patches), glue(d, patches; algorithm=:catlab)
+    (L1, ι1), (L2, ι2) = glue(d, patches), glue(d, patches; algorithm = :catlab)
     g1, g2 = apex(L1), apex(L2)
     nparts(g1, :Cell) == nparts(g2, :Cell) || return false
     σ = zeros(Int, nparts(g1, :Cell))
@@ -40,23 +40,29 @@ function same_colimit(d, patches)
         σ[x] = y
     end
     sort(σ) == 1:nparts(g2, :Cell) || return false
-    slots(g, f) = sort([(f(g[s, :reader]), f(g[s, :read]), g[s, :index])
-                        for s in 1:nparts(g, :Slot)])
+    slots(g, f) = sort(
+        [
+            (f(g[s, :reader]), f(g[s, :read]), g[s, :index])
+                for s in 1:nparts(g, :Slot)
+        ]
+    )
     legs_agree = all(zip(legs(L1), legs(L2))) do (l1, l2)
         return σ[collect(l1[:Cell])] == collect(l2[:Cell])
     end
     return slots(g1, c -> σ[c]) == slots(g2, identity) && legs_agree
 end
 
-life(c, ns) = (s=sum(ns); s == 3 || (c == 1 && s == 2) ? 1 : 0)
+life(c, ns) = (s = sum(ns); s == 3 || (c == 1 && s == 2) ? 1 : 0)
 
 @testset "slot graphs and patches" begin
     # closed spaces survive the round trip through slot graphs
-    for space in (Torus(6, 5), HexGrid(5, 4), Grid(7, 4; boundary=Constant(1)),
-                  GraphSpace([[2, 3], [1], [1, 2]]))
+    for space in (
+            Torus(6, 5), HexGrid(5, 4), Grid(7, 4; boundary = Constant(1)),
+            GraphSpace([[2, 3], [1], [1, 2]]),
+        )
         S = neighbourhood_space(space)
         g = slot_graph(S)
-        @test NeighbourhoodSpace(g; boundary=isempty(S.pinned) ? nothing : 1) == S
+        @test NeighbourhoodSpace(g; boundary = isempty(S.pinned) ? nothing : 1) == S
         @test length(halo_cells(g)) == length(S.pinned)
     end
     # a patch: its cells, then a halo of the reach of the neighbourhood; two faces per axis
@@ -70,13 +76,13 @@ life(c, ns) = (s=sum(ns); s == 3 || (c == 1 && s == 2) ? 1 : 0)
     @test length(legs(P)) == 4
     @test [length(collect(l[:Cell])) for l in legs(P)] == [12, 12, 14, 14]
     @test coords[collect(legs(P)[2][:Cell])] ==
-          vec(collect(CartesianIndices((5:6, 0:5))))
+        vec(collect(CartesianIndices((5:6, 0:5))))
     # a reach of 2 on one axis and 1 on the other
     Q = lattice_patch(Grid(6, 5), Offsets([(-2, 0), (2, 0), (0, -1), (0, 1)]))
     @test [length(collect(l[:Cell])) for l in legs(Q)] == [4 * 7, 4 * 7, 2 * 10, 2 * 10]
     # an open space needs a boundary value to close
     @test_throws ArgumentError NeighbourhoodSpace(g)
-    S = NeighbourhoodSpace(g; boundary=0)
+    S = NeighbourhoodSpace(g; boundary = 0)
     @test free_cells(S) == 20 && collect(values(S.pinned)) == [0]
     # one step on a patch: interior cells update, halo cells keep their values
     x = rand(Xoshiro(2), 0:1, nparts(g, :Cell))
@@ -96,23 +102,31 @@ end
         P(s, e, y1, y2)
     end
     L, ι = glue(pair, Dict(:P => P))
-    f = landscape_map(L, ι, [(0, 0), (10, 0)], patch, nb, Grid(20, 8; boundary=Constant(0)))
+    f = landscape_map(L, ι, [(0, 0), (10, 0)], patch, nb, Grid(20, 8; boundary = Constant(0)))
     @test is_iso(f)
     # the same along the second axis, with a NamedTuple of patches
     stack = @relation () begin
         P(a1, a2, w, s)
         P(b1, b2, s, e)
     end
-    L, ι = glue(stack, (P=P,))
-    @test is_iso(landscape_map(L, ι, [(0, 0), (0, 8)], patch, nb,
-                               Grid(10, 16; boundary=Constant(0))))
+    L, ι = glue(stack, (P = P,))
+    @test is_iso(
+        landscape_map(
+            L, ι, [(0, 0), (0, 8)], patch, nb,
+            Grid(10, 16; boundary = Constant(0))
+        )
+    )
     # a patch glued to itself: a cylinder (one axis) or a torus (both): coequalisers
     cylinder = @relation () begin
         P(x, x, a, b)
     end
     L, ι = glue(cylinder, Dict(:P => P))
-    @test is_iso(landscape_map(L, ι, [(0, 0)], patch, nb,
-                               Grid(10, 8; boundary=(Periodic(), Constant(0)))))
+    @test is_iso(
+        landscape_map(
+            L, ι, [(0, 0)], patch, nb,
+            Grid(10, 8; boundary = (Periodic(), Constant(0)))
+        )
+    )
     torus = @relation () begin
         P(x, x, y, y)
     end
@@ -127,21 +141,33 @@ end
         P(m2, c2, n2, d2)
     end
     L, ιb = glue(block, Dict(:P => P))
-    @test is_iso(landscape_map(L, ιb, [(0, 0), (10, 0), (0, 8), (10, 8)], patch, nb,
-                               Grid(20, 16; boundary=Constant(0))))
+    @test is_iso(
+        landscape_map(
+            L, ιb, [(0, 0), (10, 0), (0, 8), (10, 8)], patch, nb,
+            Grid(20, 16; boundary = Constant(0))
+        )
+    )
     # other neighbourhoods and shapes
     for (patch, nb, core, offsets, d) in
-        ((Grid(6, 5), VonNeumann(1), Grid(12, 5; boundary=Constant(0)), [(0, 0), (6, 0)],
-          pair),
-         (Grid(6, 5), Moore(2), Grid(12, 5; boundary=Constant(0)), [(0, 0), (6, 0)], pair),
-         (Grid(9), Moore(2), Grid(18; boundary=Constant(0)), [(0,), (9,)],
-          @relation () begin
-              P(w, s)
-              P(s, e)
-          end),
-         (HexGrid(6, 5), Hexagonal(1), HexGrid(6, 5), [(0, 0)], torus),
-         (HexGrid(6, 5), Hexagonal(1), HexGrid(12, 5; boundary=Constant(0)),
-          [(0, 0), (6, 0)], pair))
+        (
+            (
+                Grid(6, 5), VonNeumann(1), Grid(12, 5; boundary = Constant(0)), [(0, 0), (6, 0)],
+                pair,
+            ),
+            (Grid(6, 5), Moore(2), Grid(12, 5; boundary = Constant(0)), [(0, 0), (6, 0)], pair),
+            (
+                Grid(9), Moore(2), Grid(18; boundary = Constant(0)), [(0,), (9,)],
+                @relation () begin
+                    P(w, s)
+                    P(s, e)
+                end
+            ),
+            (HexGrid(6, 5), Hexagonal(1), HexGrid(6, 5), [(0, 0)], torus),
+            (
+                HexGrid(6, 5), Hexagonal(1), HexGrid(12, 5; boundary = Constant(0)),
+                [(0, 0), (6, 0)], pair,
+            ),
+        )
         L, ι = glue(d, Dict(:P => lattice_patch(patch, nb)))
         @test is_iso(landscape_map(L, ι, offsets, patch, nb, core))
     end
@@ -158,9 +184,13 @@ end
     end
     L, ι4 = glue(twice, Dict(:Q => S2))
     inclusions = [ι4[q][ι2[p]] for q in 1:2 for p in 1:2]
-    @test is_iso(landscape_map(L, inclusions, [(0, 0), (10, 0), (20, 0), (30, 0)], patch,
-                               nb,
-                               Grid(40, 8; boundary=Constant(0))))
+    @test is_iso(
+        landscape_map(
+            L, inclusions, [(0, 0), (10, 0), (20, 0), (30, 0)], patch,
+            nb,
+            Grid(40, 8; boundary = Constant(0))
+        )
+    )
 end
 
 @testset "local rules restrict to patches" begin
@@ -176,7 +206,7 @@ end
     g, gP = apex(L), apex(P)
     rng = Xoshiro(3)
     table = rand(rng, 0:2, 3^9)
-    lookup(c, ns) = table[1 + c + 3 * foldl((a, v) -> 3a + v, ns; init=0) % 3^8]
+    lookup(c, ns) = table[1 + c + 3 * foldl((a, v) -> 3a + v, ns; init = 0) % 3^8]
     for f in (life, lookup), _ in 1:3
         x = rand(rng, 0:(f === life ? 1 : 2), nparts(g, :Cell))
         y = apply_local(f, g, x)
@@ -206,8 +236,10 @@ end
         P(a, x, b, c)
         H(x, f, g, h)
     end
-    for (d, patches) in ((strip, Dict(:P => P)), (torus, Dict(:P => P)),
-                         (mixed, Dict(:P => P, :H => H)))
+    for (d, patches) in (
+            (strip, Dict(:P => P)), (torus, Dict(:P => P)),
+            (mixed, Dict(:P => P, :H => H)),
+        )
         @test same_colimit(d, patches)
     end
 end
@@ -222,10 +254,14 @@ end
     centre = findfirst(==(CartesianIndex(2, 2)), cells)
     C = SlotGraph{Int}()
     add_parts!(C, :Cell, 6)                        # 1-3 field centres, 4-6 road nodes
-    add_parts!(C, :Slot, 6; reader=[1, 2, 3, 4, 5, 6], read=[4, 5, 6, 1, 2, 3],
-               index=[9, 9, 9, 2, 3, 2])
-    connector = OpenSlotGraph{Int}(C, FinFunction([1], 6), FinFunction([2], 6),
-                                   FinFunction([3], 6), FinFunction([4, 5, 6], 6))
+    add_parts!(
+        C, :Slot, 6; reader = [1, 2, 3, 4, 5, 6], read = [4, 5, 6, 1, 2, 3],
+        index = [9, 9, 9, 2, 3, 2]
+    )
+    connector = OpenSlotGraph{Int}(
+        C, FinFunction([1], 6), FinFunction([2], 6),
+        FinFunction([3], 6), FinFunction([4, 5, 6], 6)
+    )
     n = nparts(apex(P), :Cell)
     faces = [FinFunction(Vector{Int}(collect(l[:Cell])), n) for l in legs(P)]
     centre_leg = OpenSlotGraph{Int}(apex(P), faces..., FinFunction([centre], n))
@@ -237,7 +273,7 @@ end
         Link(f1, f2, f3, r)
     end
     L, ι = glue(d, Dict(:F => centre_leg, :Road => R, :Link => connector))
-    S = NeighbourhoodSpace(apex(L); boundary=0)
+    S = NeighbourhoodSpace(apex(L); boundary = 0)
     lengths = sort(length.(S.neighbours[1:free_cells(S)]))
     @test count(==(9), lengths) == 3 && count(==(8), lengths) == 24
     @test sort(filter(<(8), lengths)) == [2, 2, 3]
@@ -268,12 +304,12 @@ end
     torus = @relation () begin
         P(x, x, y, y)
     end
-    @test_throws ArgumentError glue(torus, Dict(:P => P); algorithm=:fast)
+    @test_throws ArgumentError glue(torus, Dict(:P => P); algorithm = :fast)
     # two patches that both update the same cells give them their slots twice
     overlap = @relation () begin
         P(x, a, b, c)
         P(x, d, e, f)
     end
     L, _ = glue(overlap, Dict(:P => P))
-    @test_throws ArgumentError NeighbourhoodSpace(apex(L); boundary=0)
+    @test_throws ArgumentError NeighbourhoodSpace(apex(L); boundary = 0)
 end

@@ -26,23 +26,25 @@ coupling of their random draws ([`stochastic_pair`](@ref)).
 On CellularAutomataCore, `LocalRule(T; draw)` samples one, and
 `CAProblem(T, u0, tspan; draw)` builds a problem from it.
 """
-struct StochasticCA{G,E,F,D<:FullShift,C<:FullShift}
+struct StochasticCA{G, E, F, D <: FullShift, C <: FullShift}
     group::G
     memory::Vector{E}
     kernel::F
     dom::D
     codom::C
 end
-function StochasticCA(G::_FiniteAlgebra, S::AbstractVector, κ;
-                      dom::Union{FinAlphabet,FullShift},
-                      codom::Union{FinAlphabet,FullShift}=dom)
+function StochasticCA(
+        G::_FiniteAlgebra, S::AbstractVector, κ;
+        dom::Union{FinAlphabet, FullShift},
+        codom::Union{FinAlphabet, FullShift} = dom
+    )
     foreach(s -> _check_member(G, s, "memory set"), S)
     allunique(S) || throw(ArgumentError("the memory set has repeated elements: $S"))
     return StochasticCA(G, collect(S), κ, _shift_over(dom, G), _shift_over(codom, G))
 end
 function StochasticCA(τ::CellularAutomaton)
     values = alphabet(τ.codom).values
-    κ = p -> (v=τ.rule(p); [x == v ? 1.0 : 0.0 for x in values])
+    κ = p -> (v = τ.rule(p); [x == v ? 1.0 : 0.0 for x in values])
     return StochasticCA(τ.group, τ.memory, κ, τ.dom, τ.codom)
 end
 
@@ -62,7 +64,7 @@ function _cell_kernel(T::StochasticCA, x::Configuration, g)
     G = T.group
     q = T.kernel(Tuple(x[mul(G, s, g)] for s in T.memory))
     n = length(alphabet(T.codom))
-    (length(q) == n && all(>=(0), q) && isapprox(sum(q), 1; atol=1e-9)) ||
+    (length(q) == n && all(>=(0), q) && isapprox(sum(q), 1; atol = 1.0e-9)) ||
         throw(ArgumentError("the kernel must return $n probabilities summing to 1, got $q"))
     return q
 end
@@ -85,10 +87,10 @@ function distribution(T::StochasticCA, x::Configuration)
     big(length(values))^length(G) <= CONFIGURATION_LIMIT ||
         throw(ArgumentError("$(length(values))^$(length(G)) outcomes are too many to enumerate"))
     E = collect(elements(G))
-    partial = Dict{Vector{eltype(values)},Float64}(eltype(values)[] => 1.0)
+    partial = Dict{Vector{eltype(values)}, Float64}(eltype(values)[] => 1.0)
     for g in E
         q = _cell_kernel(T, x, g)
-        next = Dict{Vector{eltype(values)},Float64}()
+        next = Dict{Vector{eltype(values)}, Float64}()
         for (prefix, pr) in partial, (k, v) in enumerate(values)
             q[k] > 0 || continue
             next[vcat(prefix, [v])] = pr * q[k]
@@ -98,7 +100,7 @@ function distribution(T::StochasticCA, x::Configuration)
     return Dict(Configuration(G, reshape(cells, shape(G))) => pr for (cells, pr) in partial)
 end
 function distribution(T::StochasticCA, d::AbstractDict)
-    out = Dict{Configuration,Float64}()
+    out = Dict{Configuration, Float64}()
     for (x, px) in d, (y, py) in distribution(T, x)
         out[y] = get(out, y, 0.0) + px * py
     end
@@ -113,7 +115,7 @@ outcomes to probabilities, such as the joint distribution of two cells,
 `marginal(d, y -> (y[0], y[1]))`.
 """
 function marginal(d::AbstractDict, f)
-    out = Dict{Any,Float64}()
+    out = Dict{Any, Float64}()
     for (x, p) in d
         k = f(x)
         out[k] = get(out, k, 0.0) + p
@@ -149,7 +151,7 @@ a Markov category such a pair is not unique, and `coupling` chooses one. With
 CellularAutomataCore these are two layers drawing with different draw numbers,
 or with the same one.
 """
-function stochastic_pair(T1::StochasticCA, T2::StochasticCA; coupling::Symbol=:independent)
+function stochastic_pair(T1::StochasticCA, T2::StochasticCA; coupling::Symbol = :independent)
     coupling in (:independent, :shared) ||
         throw(ArgumentError("coupling must be :independent or :shared, got :$coupling"))
     G = _same_group("pairing stochastic cellular automata", T1, T2)
@@ -176,15 +178,19 @@ state is drawn from its kernel by inverting the cumulative probabilities at
 the counter-based uniform `uniform(ctx, draw)`. Rules that use the same `draw`
 on different layers are coupled through it.
 """
-function CAC.LocalRule(T::StochasticCA{<:Union{CyclicGroup,TorusGroup}}; draw::Integer=1)
+function CAC.LocalRule(T::StochasticCA{<:Union{CyclicGroup, TorusGroup}}; draw::Integer = 1)
     T.dom == T.codom ||
-        throw(DomainMismatchError("a core rule from a stochastic cellular automaton", T.dom,
-                                  T.codom))
+        throw(
+        DomainMismatchError(
+            "a core rule from a stochastic cellular automaton", T.dom,
+            T.codom
+        )
+    )
     G = T.group
     e = identity_element(G)
     others = filter(!=(e), T.memory)
     offsets = isempty(others) ? [_offset(G, last(elements(G)))] :
-              [_offset(G, s) for s in others]
+        [_offset(G, s) for s in others]
     src = [s == e ? 0 : findfirst(==(s), others) for s in T.memory]
     values = alphabet(T.codom).values
     κ = T.kernel
@@ -196,9 +202,13 @@ function CAC.LocalRule(T::StochasticCA{<:Union{CyclicGroup,TorusGroup}}; draw::I
     end
 end
 
-function CAC.CAProblem(T::StochasticCA{<:Union{CyclicGroup,TorusGroup}}, u0, tspan, args...;
-                       draw::Integer=1, kwargs...)
+function CAC.CAProblem(
+        T::StochasticCA{<:Union{CyclicGroup, TorusGroup}}, u0, tspan, args...;
+        draw::Integer = 1, kwargs...
+    )
     u = u0 isa Configuration ? parent(u0) : u0
-    return CAC.CAProblem(CAC.LocalRule(T; draw), u, tspan, args...;
-                         space=torus_space(T.group), kwargs...)
+    return CAC.CAProblem(
+        CAC.LocalRule(T; draw), u, tspan, args...;
+        space = torus_space(T.group), kwargs...
+    )
 end

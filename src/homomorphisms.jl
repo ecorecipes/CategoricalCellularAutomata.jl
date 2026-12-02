@@ -17,11 +17,11 @@ julia> φ(5)
 2
 ```
 """
-struct GroupHom{F,H<:AbstractGroup,G<:AbstractGroup}
+struct GroupHom{F, H <: AbstractGroup, G <: AbstractGroup}
     f::F
     dom::H
     codom::G
-    function GroupHom(f, H::AbstractGroup, G::AbstractGroup; check::Bool=true)
+    function GroupHom(f, H::AbstractGroup, G::AbstractGroup; check::Bool = true)
         if check && H isa AbstractFiniteGroup
             for a in elements(H)
                 _check_member(G, f(a), "a group homomorphism's value")
@@ -31,15 +31,15 @@ struct GroupHom{F,H<:AbstractGroup,G<:AbstractGroup}
                 end
             end
         end
-        return new{typeof(f),typeof(H),typeof(G)}(f, H, G)
+        return new{typeof(f), typeof(H), typeof(G)}(f, H, G)
     end
 end
-GroupHom(G::AbstractGroup) = GroupHom(identity, G, G; check=false)
+GroupHom(G::AbstractGroup) = GroupHom(identity, G, G; check = false)
 (φ::GroupHom)(h) = φ.f(h)
 function Base.:∘(φ::GroupHom, ψ::GroupHom)
     ψ.codom == φ.dom ||
         throw(GroupMismatchError("composing group homomorphisms", ψ.codom, φ.dom))
-    return GroupHom(φ.f ∘ ψ.f, ψ.dom, φ.codom; check=false)
+    return GroupHom(φ.f ∘ ψ.f, ψ.dom, φ.codom; check = false)
 end
 function Base.show(io::IO, φ::GroupHom)
     return print(io, "GroupHom(", φ.dom, " → ", φ.codom, ")")
@@ -66,7 +66,7 @@ concatenation and cancellation. A word is a tuple of letters `(i, g)`, with
 homomorphism out of the free product determined by one on each factor, and
 [`ball`](@ref) lists the words up to a given length.
 """
-struct FreeProduct{G1<:AbstractFiniteGroup,G2<:AbstractFiniteGroup} <: AbstractGroup
+struct FreeProduct{G1 <: AbstractFiniteGroup, G2 <: AbstractFiniteGroup} <: AbstractGroup
     left::G1
     right::G2
 end
@@ -89,7 +89,7 @@ function _push_letter(F::FreeProduct, w::Tuple, (i, g))
     return gh == identity_element(G) ? rest : (rest..., (i, gh))
 end
 
-mul(F::FreeProduct, v::Tuple, w::Tuple) = foldl((u, l) -> _push_letter(F, u, l), w; init=v)
+mul(F::FreeProduct, v::Tuple, w::Tuple) = foldl((u, l) -> _push_letter(F, u, l), w; init = v)
 function inverse(F::FreeProduct, w::Tuple)
     return Tuple((i, inverse(_factor(F, i), g)) for (i, g) in reverse(w))
 end
@@ -141,7 +141,7 @@ function inclusion(F::FreeProduct, i::Integer)
     i in (1, 2) ||
         throw(ArgumentError("a free product of two groups has factors 1 and 2, got $i"))
     G = _factor(F, i)
-    return GroupHom(g -> _push_letter(F, (), (i, g)), G, F; check=false)
+    return GroupHom(g -> _push_letter(F, (), (i, g)), G, F; check = false)
 end
 
 """
@@ -157,6 +157,6 @@ function induced_hom(F::FreeProduct, φ1::GroupHom, φ2::GroupHom)
     K = φ1.codom
     φ2.codom == K || throw(GroupMismatchError("induced_hom", K, φ2.codom))
     images = (φ1, φ2)
-    f = w -> foldl((k, (i, g)) -> mul(K, k, images[i](g)), w; init=identity_element(K))
-    return GroupHom(f, F, K; check=false)
+    f = w -> foldl((k, (i, g)) -> mul(K, k, images[i](g)), w; init = identity_element(K))
+    return GroupHom(f, F, K; check = false)
 end

@@ -32,13 +32,13 @@ A configuration `x : G → A`, the state of a cellular automaton over the group
 function `f(g)` of the elements. `x[g]` is the value at the element `g`, and
 `parent(x)` the array, which for a torus group is a CellularAutomataCore state.
 """
-struct Configuration{G<:_FiniteAlgebra,D<:AbstractArray}
+struct Configuration{G <: _FiniteAlgebra, D <: AbstractArray}
     group::G
     data::D
     function Configuration(G::_FiniteAlgebra, data::AbstractArray)
         size(data) == shape(G) ||
             throw(ArgumentError("a configuration over $G needs an array of size $(shape(G)), got $(size(data))"))
-        return new{typeof(G),typeof(data)}(G, data)
+        return new{typeof(G), typeof(data)}(G, data)
     end
 end
 function Configuration(f, G::_FiniteAlgebra)

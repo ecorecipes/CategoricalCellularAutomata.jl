@@ -33,8 +33,10 @@ struct CoarseningBound
 end
 
 function Base.show(io::IO, b::CoarseningBound)
-    return print(io, "CoarseningBound(lumpable=", b.lumpable, ", tv_defect=", b.tv_defect,
-                 ", macrostates=", length(b.macrostates), ")")
+    return print(
+        io, "CoarseningBound(lumpable=", b.lumpable, ", tv_defect=", b.tv_defect,
+        ", macrostates=", length(b.macrostates), ")"
+    )
 end
 
 """
@@ -56,8 +58,10 @@ Enumerate every global configuration of a finite-alphabet `CAModel` on `space` (
 [`StochasticCA`](@ref) over its finite group/monoid) in column-major product order (first
 cell varying fastest). Raises `ArgumentError` if `|A|^ncells > max_states`.
 """
-function global_configurations(ca::CAC.CAModel, space::CAC.AbstractSpace; cells=nothing,
-                               max_states::Integer=4096)
+function global_configurations(
+        ca::CAC.CAModel, space::CAC.AbstractSpace; cells = nothing,
+        max_states::Integer = 4096
+    )
     vals = cells === nothing ? _domain_values(ca) : collect(cells)
     isempty(vals) &&
         throw(ArgumentError("global_configurations requires a nonempty alphabet"))
@@ -66,18 +70,26 @@ function global_configurations(ca::CAC.CAModel, space::CAC.AbstractSpace; cells=
     total = big(length(vals))^ncells
     total <= max_states ||
         throw(ArgumentError("global_configurations would enumerate $total states ($(length(vals))^$ncells), exceeding max_states = $max_states"))
-    return vec([_from_cell_values(ca, reshape(collect(tup), dims))
-                for tup in Iterators.product(ntuple(_ -> vals, ncells)...)])
+    return vec(
+        [
+            _from_cell_values(ca, reshape(collect(tup), dims))
+                for tup in Iterators.product(ntuple(_ -> vals, ncells)...)
+        ]
+    )
 end
 
-function global_configurations(T::StochasticCA; max_states::Integer=4096)
+function global_configurations(T::StochasticCA; max_states::Integer = 4096)
     G = T.group
     A = alphabet(T.dom)
     total = big(length(A))^length(G)
     total <= max_states ||
         throw(ArgumentError("global_configurations would enumerate $total states ($(length(A))^$(length(G))), exceeding max_states = $max_states"))
-    return vec([Configuration(G, reshape(collect(tup), shape(G)))
-                for tup in Iterators.product(ntuple(_ -> A.values, length(G))...)])
+    return vec(
+        [
+            Configuration(G, reshape(collect(tup), shape(G)))
+                for tup in Iterators.product(ntuple(_ -> A.values, length(G))...)
+        ]
+    )
 end
 
 function _u0map_from_config(ca::CAC.CAModel, u)
@@ -109,24 +121,28 @@ Works for any `CellularAutomataCore` rule supporting `transition_probability` /
 `transition_logpdf` (notably `ProbabilisticRule` and the built-in deterministic rules)
 under `Synchronous()` or `Stochastic(q)`.
 """
-function global_transition_matrix(ca::CAC.CAModel, space::CAC.AbstractSpace; p=nothing,
-                                  alg::CAC.AbstractScheme=CAC.Synchronous(), t::Integer=0,
-                                  cells=nothing, covariates=(;), fields=(;), mask=nothing,
-                                  max_states::Integer=4096)
+function global_transition_matrix(
+        ca::CAC.CAModel, space::CAC.AbstractSpace; p = nothing,
+        alg::CAC.AbstractScheme = CAC.Synchronous(), t::Integer = 0,
+        cells = nothing, covariates = (;), fields = (;), mask = nothing,
+        max_states::Integer = 4096
+    )
     vals = cells === nothing ? _domain_values(ca) : collect(cells)
-    configs = global_configurations(ca, space; cells=vals, max_states)
+    configs = global_configurations(ca, space; cells = vals, max_states)
     N = length(configs)
     pmap = p === nothing ? () : p
-    prob = CAC.CAProblem(ca, _u0map_from_config(ca, configs[1]), (Int(t), Int(t) + 1), pmap;
-                         space, covariates, fields, mask)
+    prob = CAC.CAProblem(
+        ca, _u0map_from_config(ca, configs[1]), (Int(t), Int(t) + 1), pmap;
+        space, covariates, fields, mask
+    )
 
     # Validate rule/scheme support via a single public transition_logpdf probe.
-    CAC.transition_logpdf(prob, configs[1], configs[1], Int(t); p=prob.p, alg)
+    CAC.transition_logpdf(prob, configs[1], configs[1], Int(t); p = prob.p, alg)
 
     K = Matrix{Float64}(undef, N, N)
     simple_env = isempty(ca.fields) && isempty(fields) && isempty(ca.covariates) &&
-                 isempty(covariates) && mask === nothing &&
-                 alg isa Union{CAC.Synchronous,CAC.Stochastic}
+        isempty(covariates) && mask === nothing &&
+        alg isa Union{CAC.Synchronous, CAC.Stochastic}
     if simple_env
         cs = vec(collect(CAC.cells(space)))
         nbhd = something(CAC.neighbourhood(ca.rule), CAC.default_neighbourhood(space))
@@ -151,7 +167,7 @@ function global_transition_matrix(ca::CAC.CAModel, space::CAC.AbstractSpace; p=n
         end
     else
         for i in 1:N, j in 1:N
-            ll = CAC.transition_logpdf(prob, configs[i], configs[j], Int(t); p=prob.p, alg)
+            ll = CAC.transition_logpdf(prob, configs[i], configs[j], Int(t); p = prob.p, alg)
             K[j, i] = ll == -Inf ? 0.0 : exp(ll)
         end
     end
@@ -162,9 +178,9 @@ function global_transition_matrix(ca::CAC.CAModel; space::CAC.AbstractSpace, kwa
     return global_transition_matrix(ca, space; kwargs...)
 end
 
-function global_transition_matrix(T::StochasticCA; max_states::Integer=4096)
+function global_transition_matrix(T::StochasticCA; max_states::Integer = 4096)
     configs = global_configurations(T; max_states)
-    idx = Dict{Configuration,Int}(c => i for (i, c) in enumerate(configs))
+    idx = Dict{Configuration, Int}(c => i for (i, c) in enumerate(configs))
     N = length(configs)
     K = zeros(Float64, N, N)
     for (i, x) in enumerate(configs)
@@ -213,16 +229,18 @@ Returns a `NamedTuple` `(; lumpable, lumped_matrix, tv_defect, fiber_diameter, m
 fiber_sizes, worst_macrostate, full_matrix, bound)` (plus `configurations` for the
 `CAModel` and `StochasticCA` methods).
 """
-function is_distributionally_lumpable(K::AbstractMatrix{<:Real},
-                                      quotient_labels::AbstractVector; atol::Real=1e-10,
-                                      weights::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function is_distributionally_lumpable(
+        K::AbstractMatrix{<:Real},
+        quotient_labels::AbstractVector; atol::Real = 1.0e-10,
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     N, M = size(K)
     N == M && N >= 1 ||
         throw(ArgumentError("transition matrix must be square and non-empty, got $(size(K))"))
     length(quotient_labels) == N ||
         throw(ArgumentError("quotient_labels length ($(length(quotient_labels))) must match matrix size ($N)"))
     Kf = Matrix{Float64}(K)
-    col_tol = max(Float64(atol), 1e-8)
+    col_tol = max(Float64(atol), 1.0e-8)
     all(x -> isfinite(x) && x >= -col_tol, Kf) ||
         throw(ArgumentError("transition matrix entries must be finite and nonnegative"))
     all(i -> abs(sum(@view(Kf[:, i])) - 1.0) <= col_tol, 1:N) ||
@@ -236,7 +254,7 @@ function is_distributionally_lumpable(K::AbstractMatrix{<:Real},
 
     # Partition microstates 1:N into macrostate fibers (preserving first-seen order).
     macrostates = Any[]
-    label_to_id = Dict{Any,Int}()
+    label_to_id = Dict{Any, Int}()
     fibers = Vector{Vector{Int}}()
     micro_to_macro = Vector{Int}(undef, N)
     for i in 1:N
@@ -299,37 +317,49 @@ function is_distributionally_lumpable(K::AbstractMatrix{<:Real},
     end
 
     lumpable = (fiber_diameter <= atol) && (tv_defect <= atol)
-    bound = CoarseningBound(lumpable, tv_defect, fiber_diameter, K_bar, macrostates,
-                            fiber_sizes, worst_macrostate)
-    return (; lumpable, lumped_matrix=K_bar, tv_defect, fiber_diameter, macrostates,
-            fiber_sizes, worst_macrostate, full_matrix=Kf, bound)
+    bound = CoarseningBound(
+        lumpable, tv_defect, fiber_diameter, K_bar, macrostates,
+        fiber_sizes, worst_macrostate
+    )
+    return (;
+        lumpable, lumped_matrix = K_bar, tv_defect, fiber_diameter, macrostates,
+        fiber_sizes, worst_macrostate, full_matrix = Kf, bound,
+    )
 end
 
-function is_distributionally_lumpable(ca::CAC.CAModel, quotient_map,
-                                      space::CAC.AbstractSpace; atol::Real=1e-10,
-                                      p=nothing, alg::CAC.AbstractScheme=CAC.Synchronous(),
-                                      t::Integer=0, cells=nothing, covariates=(;),
-                                      fields=(;), mask=nothing, max_states::Integer=4096,
-                                      weights::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function is_distributionally_lumpable(
+        ca::CAC.CAModel, quotient_map,
+        space::CAC.AbstractSpace; atol::Real = 1.0e-10,
+        p = nothing, alg::CAC.AbstractScheme = CAC.Synchronous(),
+        t::Integer = 0, cells = nothing, covariates = (;),
+        fields = (;), mask = nothing, max_states::Integer = 4096,
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     configs = global_configurations(ca, space; cells, max_states)
-    K = global_transition_matrix(ca, space; p, alg, t, cells, covariates, fields, mask,
-                                 max_states)
+    K = global_transition_matrix(
+        ca, space; p, alg, t, cells, covariates, fields, mask,
+        max_states
+    )
     qlabels = Any[_apply_quotient_map(quotient_map, u, space) for u in configs]
     res = is_distributionally_lumpable(K, qlabels; atol, weights)
-    return merge(res, (; configurations=configs))
+    return merge(res, (; configurations = configs))
 end
 
-function is_distributionally_lumpable(ca::CAC.CAModel, quotient_map;
-                                      space::CAC.AbstractSpace, kwargs...)
+function is_distributionally_lumpable(
+        ca::CAC.CAModel, quotient_map;
+        space::CAC.AbstractSpace, kwargs...
+    )
     return is_distributionally_lumpable(ca, quotient_map, space; kwargs...)
 end
 
-function is_distributionally_lumpable(T::StochasticCA, quotient_map; atol::Real=1e-10,
-                                      max_states::Integer=4096,
-                                      weights::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function is_distributionally_lumpable(
+        T::StochasticCA, quotient_map; atol::Real = 1.0e-10,
+        max_states::Integer = 4096,
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     configs = global_configurations(T; max_states)
     K = global_transition_matrix(T; max_states)
     qlabels = Any[quotient_map(u) for u in configs]
     res = is_distributionally_lumpable(K, qlabels; atol, weights)
-    return merge(res, (; configurations=configs))
+    return merge(res, (; configurations = configs))
 end

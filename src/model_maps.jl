@@ -33,15 +33,17 @@ layer that only records.
 Models and the maps between them form a category
 ([`compose`](@ref compose(::ModelMap, ::ModelMap))).
 """
-struct ModelMap{H,P,S}
+struct ModelMap{H, P, S}
     dom::CAC.CAModel
     codom::CAC.CAModel
     h::H
     parameters::P
     section::S
 end
-function ModelMap(dom::CAC.CAModel, codom::CAC.CAModel, h; parameters=nothing,
-                  section=nothing)
+function ModelMap(
+        dom::CAC.CAModel, codom::CAC.CAModel, h; parameters = nothing,
+        section = nothing
+    )
     π = parameters === nothing ? _shared_parameters(codom) : parameters
     return ModelMap(dom, codom, h, π, section)
 end
@@ -56,14 +58,20 @@ struct _SharedParameters
     defaults::NamedTuple
 end
 function _shared_parameters(m::CAC.CAModel)
-    return _SharedParameters([p.name for p in m.parameters],
-                             CAC.defaults(m))
+    return _SharedParameters(
+        [p.name for p in m.parameters],
+        CAC.defaults(m)
+    )
 end
 function (s::_SharedParameters)(p)
     isempty(s.names) && return CAC.NullParameters()
     given = p isa NamedTuple ? p : (;)
-    return NamedTuple{Tuple(s.names)}(Tuple(get(given, n, getfield(s.defaults, n))
-                                            for n in s.names))
+    return NamedTuple{Tuple(s.names)}(
+        Tuple(
+            get(given, n, getfield(s.defaults, n))
+                for n in s.names
+        )
+    )
 end
 
 # The cells of a state of `model` as an array of cell values, and back.
@@ -141,8 +149,12 @@ function _retarget(rule, f)
     rule === f.dom.rule && return f.codom.rule
     rule isa _PulledBackRule &&
         return _PulledBackRule(_retarget(rule.rule, f), rule.map, rule.order)
-    return throw(DomainMismatchError("pushing a problem forward along a map of models (the problem's rule)",
-                                     f.dom.rule, rule))
+    return throw(
+        DomainMismatchError(
+            "pushing a problem forward along a map of models (the problem's rule)",
+            f.dom.rule, rule
+        )
+    )
 end
 
 # A state of `m`, checked against its state variables' domains.
@@ -152,8 +164,12 @@ function _check_state_domains(m::CAC.CAModel, u)
         s.domain === nothing && continue
         i = findfirst(x -> !(x in s.domain), a)
         i === nothing ||
-            throw(CAC.InvalidStateError("model $(m.name)", i, a[i],
-                                        "state $(s.name) must lie in $(s.domain)"))
+            throw(
+            CAC.InvalidStateError(
+                "model $(m.name)", i, a[i],
+                "state $(s.name) must lie in $(s.domain)"
+            )
+        )
     end
     return nothing
 end
@@ -173,22 +189,28 @@ function _pushed_problem(f, prob::CAC.CAProblem, rule, u0, keywords, section)
     end
     user = Base.structdiff(prob.field_specs, merge(CAC.fields(prob.rule), f.dom.fields))
     section === nothing || (user = map(k -> _lift_field(k, section), user))
-    return CAC.CAProblem(rule, u0, prob.tspan, f.parameters(prob.p); space=prob.space,
-                         seed=prob.seed, covariates=prob.covariates,
-                         fields=merge(f.codom.fields, user), mask=prob.mask, keywords...)
+    return CAC.CAProblem(
+        rule, u0, prob.tspan, f.parameters(prob.p); space = prob.space,
+        seed = prob.seed, covariates = prob.covariates,
+        fields = merge(f.codom.fields, user), mask = prob.mask, keywords...
+    )
 end
 
-function pushforward(f::ModelMap, prob::CAC.CAProblem; callback=_UNSET, alg=nothing)
+function pushforward(f::ModelMap, prob::CAC.CAProblem; callback = _UNSET, alg = nothing)
     callback === :lift_step &&
         return _whole_step_problem(f, prob, alg === nothing ? CAC.Synchronous() : alg)
     alg === nothing ||
         throw(ArgumentError("pushforward uses `alg` only with `callback=:lift_step`; otherwise give the scheme to `solve`"))
     callback === :lift && (callback = _lift_callback(f, prob))
-    keywords = _moved_keywords(prob, callback,
-                               "pushing a problem forward along a map of models")
+    keywords = _moved_keywords(
+        prob, callback,
+        "pushing a problem forward along a map of models"
+    )
     rule = _retarget(prob.rule, f)
-    return _pushed_problem(f, prob, rule, _mapped_initial_state(f, prob), keywords,
-                           f.section)
+    return _pushed_problem(
+        f, prob, rule, _mapped_initial_state(f, prob), keywords,
+        f.section
+    )
 end
 
 # The cell values of a model with a finite domain for every state variable.
@@ -199,8 +221,12 @@ function _domain_values(m::CAC.CAModel)
     end
     length(m.states) == 1 && return collect(only(m.states).domain)
     names = _names(m)
-    return vec([NamedTuple{names}(Tuple(c))
-                for c in Iterators.product((s.domain for s in m.states)...)])
+    return vec(
+        [
+            NamedTuple{names}(Tuple(c))
+                for c in Iterators.product((s.domain for s in m.states)...)
+        ]
+    )
 end
 
 # Resolve the neighbourhoods of `f.dom` and `f.codom` on `space` (or a `dims`-dimensional torus).
@@ -272,9 +298,11 @@ callback and `callback=:lift_step` one that treats the rule and the callback as
 one step. A `false` disproves the map; a `true` holds for that problem and span
 only, since a run may not reach what would tell them apart.
 """
-function is_model_map(f::ModelMap; cells=nothing, p=nothing, contexts::Integer=8,
-                      samples::Union{Nothing,Integer}=nothing, space=nothing,
-                      dims::Integer=2)
+function is_model_map(
+        f::ModelMap; cells = nothing, p = nothing, contexts::Integer = 8,
+        samples::Union{Nothing, Integer} = nothing, space = nothing,
+        dims::Integer = 2
+    )
     for m in (f.dom, f.codom)
         isempty(m.covariates) && isempty(m.fields) ||
             throw(ArgumentError("model $(m.name) reads covariates or kernel fields; check it by running a problem: is_model_map(f, prob)"))
@@ -287,22 +315,24 @@ function is_model_map(f::ModelMap; cells=nothing, p=nothing, contexts::Integer=8
     vals = cells === nothing ? _domain_values(f.dom) : collect(cells)
     # a block rule's local configuration is its block: read as a cell and three "neighbours"
     ks, idom, icod = blocks ? ([3], nothing, nothing) :
-                     _pair_neighbourhoods(f, space, dims)
+        _pair_neighbourhoods(f, space, dims)
     if samples === nothing
         total = sum(k -> big(length(vals))^(k + 1), ks) * contexts
         total <= PATTERN_LIMIT ||
             throw(ArgumentError("checking $f needs $total local configurations, more than PATTERN_LIMIT = $PATTERN_LIMIT; give `samples` to sample them"))
     end
     pdom = p === nothing ?
-           (isempty(f.dom.parameters) ? CAC.NullParameters() :
-            CAC.defaults(f.dom)) : p
+        (
+            isempty(f.dom.parameters) ? CAC.NullParameters() :
+            CAC.defaults(f.dom)
+        ) : p
     pcod = f.parameters(pdom)
     for i in 1:contexts, k in ks
         cdom = CAC.CellContext(pdom, CartesianIndex(1, 1), i, i, UInt64(i))
         ccod = CAC.CellContext(pcod, CartesianIndex(1, 1), i, i, UInt64(i))
         patterns = samples === nothing ?
-                   Iterators.product(ntuple(_ -> vals, k + 1)...) :
-                   (_sampled_pattern(vals, k, i, s) for s in 1:samples)
+            Iterators.product(ntuple(_ -> vals, k + 1)...) :
+            (_sampled_pattern(vals, k, i, s) for s in 1:samples)
         for pattern in patterns
             if blocks
                 next = map(f.h, f.dom.rule.f(pattern, cdom))
@@ -322,23 +352,25 @@ end
 
 # A local configuration drawn from `vals` with the core's counter-based random numbers.
 function _sampled_pattern(vals, k, i, s)
-    ctx = CAC.CellContext(nothing, CartesianIndex(1, 1), s, i, UInt64(0x6d6f64656c))
+    ctx = CAC.CellContext(nothing, CartesianIndex(1, 1), s, i, UInt64(0x0000006d6f64656c))
     return ntuple(j -> vals[1 + floor(Int, CAC.uniform(ctx, j) * length(vals))], k + 1)
 end
 
-function is_model_map(f::ModelMap, prob::CAC.CAProblem; alg=CAC.Synchronous(),
-                      callback=_UNSET, kwargs...)
+function is_model_map(
+        f::ModelMap, prob::CAC.CAProblem; alg = CAC.Synchronous(),
+        callback = _UNSET, kwargs...
+    )
     sol = CAC.solve(prob, alg; kwargs...)
     other = callback === :lift_step ?
-            CAC.solve(pushforward(f, prob; callback, alg); kwargs...) :
-            CAC.solve(pushforward(f, prob; callback), alg; kwargs...)
+        CAC.solve(pushforward(f, prob; callback, alg); kwargs...) :
+        CAC.solve(pushforward(f, prob; callback), alg; kwargs...)
     return sol.t == other.t &&
-           all(t -> isequal(pushforward(f, sol.u[t]), other.u[t]), eachindex(sol.u))
+        all(t -> isequal(pushforward(f, sol.u[t]), other.u[t]), eachindex(sol.u))
 end
 
 # What a callback of the domain sees when it runs on the codomain. It holds nothing that outlives
 # one call, so one lifted callback can serve the threads of an ensemble.
-mutable struct _LiftedIntegrator{O,U,Pr}
+mutable struct _LiftedIntegrator{O, U, Pr}
     const outer::O
     u::U
     t::Any
@@ -360,8 +392,10 @@ function _lift_state(f::ModelMap, u, space)
 end
 _state_down(f::ModelMap, u, space) = pushforward(f, u)
 function _lifted(f, integ, prob)
-    return _LiftedIntegrator(integ, _lift_state(f, integ.u, prob.space), integ.t, integ.p,
-                             prob)
+    return _LiftedIntegrator(
+        integ, _lift_state(f, integ.u, prob.space), integ.t, integ.p,
+        prob
+    )
 end
 function _lower!(f, integ, lifted)
     integ.u = _state_down(f, lifted.u, lifted.prob.space)
@@ -371,8 +405,10 @@ end
 
 _lift_one(f, ::Nothing, prob) = nothing
 function _lift_one(f, cb::CAC.DiscreteCallback, prob)
-    condition = (u, t, integ) -> cb.condition(_lift_state(f, u, prob.space), t,
-                                              _lifted(f, integ, prob))
+    condition = (u, t, integ) -> cb.condition(
+        _lift_state(f, u, prob.space), t,
+        _lifted(f, integ, prob)
+    )
     affect! = function (integ)
         lifted = _lifted(f, integ, prob)
         cb.affect!(lifted)
@@ -390,13 +426,15 @@ function _lift_one(f, cb::CAC.DiscreteCallback, prob)
         cb.finalize(cb, lifted.u, t, lifted)
         return nothing
     end
-    return CAC.DiscreteCallback(condition, affect!; initialize, finalize,
-                                save_positions=cb.save_positions)
+    return CAC.DiscreteCallback(
+        condition, affect!; initialize, finalize,
+        save_positions = cb.save_positions
+    )
 end
 function _lift_one(f, cb::CAC.CallbackSet, prob)
     return CAC.CallbackSet((_lift_one(f, c, prob) for c in cb.discrete_callbacks)...)
 end
-function _lift_one(f, cb::Union{Tuple,AbstractVector}, prob)
+function _lift_one(f, cb::Union{Tuple, AbstractVector}, prob)
     return map(c -> _lift_one(f, c, prob), cb)
 end
 
@@ -418,7 +456,7 @@ end
 # and maps the result down. That integrator belongs to one run (it lives in the backend's state,
 # made by `init`), so callbacks keep what they keep from step to step, and ensembles can share the
 # problem.
-struct _WholeStepRule{F,P<:CAC.CAProblem,A} <: CAC.AbstractRule
+struct _WholeStepRule{F, P <: CAC.CAProblem, A} <: CAC.AbstractRule
     map::F
     problem::P
     alg::A
@@ -429,25 +467,33 @@ function CAC.local_rule(::_WholeStepRule, cell, nbrs, ctx)
     return throw(ArgumentError("a problem moved with `callback=:lift_step` has no local rule: solve it with `solve(prob)`, on the default backend and scheme, and give the original's scheme to `pushforward` as `alg`"))
 end
 
-mutable struct _WholeStepState{U,I}
+mutable struct _WholeStepState{U, I}
     u::U
     const inner::I
 end
 
-function CAC.allocate_state(::CAC.ArrayBackend, prob::CAC.CAProblem{<:_WholeStepRule},
-                            ::CAC.Synchronous)
+function CAC.allocate_state(
+        ::CAC.ArrayBackend, prob::CAC.CAProblem{<:_WholeStepRule},
+        ::CAC.Synchronous
+    )
     r = prob.rule
-    start = CAC.remake(r.problem; u0=_lift_state(r.map, prob.u0, prob.space),
-                       tspan=prob.tspan, p=prob.p, seed=prob.seed,
-                       covariates=prob.covariates,
-                       mask=prob.mask)
-    inner = CAC.init(start, r.alg; saveat=nothing, save_everystep=false, save_start=false,
-                     save_end=false)
+    start = CAC.remake(
+        r.problem; u0 = _lift_state(r.map, prob.u0, prob.space),
+        tspan = prob.tspan, p = prob.p, seed = prob.seed,
+        covariates = prob.covariates,
+        mask = prob.mask
+    )
+    inner = CAC.init(
+        start, r.alg; saveat = nothing, save_everystep = false, save_start = false,
+        save_end = false
+    )
     return _WholeStepState(_state_down(r.map, inner.u, prob.space), inner)
 end
 
-function CAC.advance!(::CAC.ArrayBackend, st::_WholeStepState, prob, ::CAC.Synchronous, p,
-                      t)
+function CAC.advance!(
+        ::CAC.ArrayBackend, st::_WholeStepState, prob, ::CAC.Synchronous, p,
+        t
+    )
     inner = st.inner
     inner.t = t
     inner.p = p
@@ -483,8 +529,10 @@ function _whole_step_callback()
         foreach(cb -> cb.finalize(cb, inner.u, inner.t, inner), inner.callbacks)
         return nothing
     end
-    return CAC.DiscreteCallback((u, t, integ) -> true, affect!; finalize,
-                                save_positions=(false, false))
+    return CAC.DiscreteCallback(
+        (u, t, integ) -> true, affect!; finalize,
+        save_positions = (false, false)
+    )
 end
 
 function _whole_step_problem(f, prob::CAC.CAProblem, alg)
@@ -493,21 +541,25 @@ function _whole_step_problem(f, prob::CAC.CAProblem, alg)
         throw(ArgumentError("`callback=:lift_step` needs a scheme with whole steps, not $alg"))
     _retarget(prob.rule, f)
     u0 = _mapped_initial_state(f, prob)
-    keywords = Base.structdiff(prob.kwargs, (; callback=nothing, backend=nothing))
-    return CAC.CAProblem(_WholeStepRule(f, prob, alg), u0, prob.tspan, prob.p;
-                         space=prob.space, seed=prob.seed, covariates=prob.covariates,
-                         mask=prob.mask, callback=_whole_step_callback(), keywords...)
+    keywords = Base.structdiff(prob.kwargs, (; callback = nothing, backend = nothing))
+    return CAC.CAProblem(
+        _WholeStepRule(f, prob, alg), u0, prob.tspan, prob.p;
+        space = prob.space, seed = prob.seed, covariates = prob.covariates,
+        mask = prob.mask, callback = _whole_step_callback(), keywords...
+    )
 end
 
 # A kernel field's source reads a cell state of the domain, so it reads the lift of the codomain's.
 function _lift_field(f::CAC.KernelField, section)
-    return CAC.KernelField(f.kernel, f.source ∘ section, f.include_centre, f.method,
-                           f.precision)
+    return CAC.KernelField(
+        f.kernel, f.source ∘ section, f.include_centre, f.method,
+        f.precision
+    )
 end
 _lift_field(f, section) = f
 
 # The rule of a quotient: lift the cell and its neighbours, step, and map the result down.
-struct _QuotientRule{R<:CAC.AbstractRule,H,S} <: CAC.AbstractRule
+struct _QuotientRule{R <: CAC.AbstractRule, H, S} <: CAC.AbstractRule
     rule::R
     h::H
     section::S
@@ -520,7 +572,7 @@ CAC.fields(r::_QuotientRule) = map(f -> _lift_field(f, r.section), CAC.fields(r.
 Base.show(io::IO, r::_QuotientRule) = print(io, "quotient of ", r.rule)
 
 # The same for a block rule: lift the block, apply the rule, and map the new block down.
-struct _QuotientBlock{F,H,S}
+struct _QuotientBlock{F, H, S}
     f::F
     h::H
     section::S
@@ -554,15 +606,19 @@ rule and the callback as one step
 a block rule, lifting the block and mapping the new block down. Event rules, whose
 rule gives rates rather than a next state, raise `ArgumentError`.
 """
-function quotient(model::CAC.CAModel, h, section; states,
-                  name::Symbol=Symbol(model.name, :_quotient),
-                  description::AbstractString="quotient of $(model.name)")
+function quotient(
+        model::CAC.CAModel, h, section; states,
+        name::Symbol = Symbol(model.name, :_quotient),
+        description::AbstractString = "quotient of $(model.name)"
+    )
     model.rule isa CAC.EventRule &&
         throw(ArgumentError("cannot take a quotient of $(model.name): an event rule gives rates, not a next state"))
     rule = _quotient_rule(model.rule, h, section)
     fields = map(f -> _lift_field(f, section), model.fields)
-    q = CAC.CAModel(rule; name, states, parameters=model.parameters, fields,
-                    covariates=model.covariates, description)
+    q = CAC.CAModel(
+        rule; name, states, parameters = model.parameters, fields,
+        covariates = model.covariates, description
+    )
     return ModelMap(model, q, h, identity, section)
 end
 
@@ -585,9 +641,11 @@ what `rebuild` says, not on others: check a problem by running it. See the
 [`quotient`](@ref quotient(::CellularAutomataCore.CAModel, ::Any, ::Any, ::CellularAutomataCore.AbstractNeighbourhood))
 that it builds, for `space` and `dims`.
 """
-function forget_layers(model::CAC.CAModel, layers::Symbol...;
-                       name::Symbol=Symbol(model.name, :_without_, join(layers, :_)),
-                       rebuild=nothing, window=nothing, space=nothing, dims::Integer=2)
+function forget_layers(
+        model::CAC.CAModel, layers::Symbol...;
+        name::Symbol = Symbol(model.name, :_without_, join(layers, :_)),
+        rebuild = nothing, window = nothing, space = nothing, dims::Integer = 2
+    )
     (rebuild === nothing) == (window === nothing) ||
         throw(ArgumentError("`rebuild` and `window` go together: `rebuild(cell, nbrs)` reads the neighbourhood `window`"))
     names = _names(model)
@@ -601,7 +659,7 @@ function forget_layers(model::CAC.CAModel, layers::Symbol...;
     full = NamedTuple{names}(Tuple(s.default for s in model.states))
     h = length(kept) == 1 ? (c -> getfield(c, only(kept))) : (c -> NamedTuple{kept}(c))
     section = length(kept) == 1 ? (b -> merge(full, NamedTuple{kept}((b,)))) :
-              (b -> merge(full, b))
+        (b -> merge(full, b))
     states = [s for s in model.states if s.name in kept]
     rebuild === nothing && return quotient(model, h, section; states, name)
     rebuilt = (b, nbrs) -> merge(section(b), rebuild(b, nbrs))
@@ -619,13 +677,13 @@ function _model_compose(f::ModelMap, g::ModelMap)
     f.codom === g.dom ||
         throw(DomainMismatchError("composing maps of models", f.codom.name, g.dom.name))
     parameters = f.parameters === identity ? g.parameters :
-                 g.parameters === identity ? f.parameters : g.parameters ∘ f.parameters
+        g.parameters === identity ? f.parameters : g.parameters ∘ f.parameters
     section = f.section === nothing || g.section === nothing ? nothing :
-              f.section ∘ g.section
+        f.section ∘ g.section
     return ModelMap(f.dom, g.codom, g.h ∘ f.h, parameters, section)
 end
 
-@instance ThCategory{_Model,ModelMap} begin
+@instance ThCategory{_Model, ModelMap} begin
     dom(f::ModelMap) = f.dom
     codom(f::ModelMap) = f.codom
     id(m::CAC.CAModel) = _model_id(m)

@@ -66,8 +66,10 @@ function _pair(σ::CellularAutomaton, τ::CellularAutomaton)
     iσ, iτ = _positions(σ.memory, U), _positions(τ.memory, U)
     μ, ν = σ.rule, τ.rule
     k, m = _nfactors(σ.codom), _nfactors(τ.codom)
-    rule = y -> (_astuple(μ(Tuple(y[i] for i in iσ)), k)...,
-                 _astuple(ν(Tuple(y[i] for i in iτ)), m)...)
+    rule = y -> (
+        _astuple(μ(Tuple(y[i] for i in iσ)), k)...,
+        _astuple(ν(Tuple(y[i] for i in iτ)), m)...,
+    )
     return CellularAutomaton(G, U, rule, σ.dom, _shift_product(σ.codom, τ.codom))
 end
 
@@ -86,14 +88,18 @@ end
 function _braid(X::FullShift, Y::FullShift)
     (_isunit(X) || _isunit(Y)) && return _id(_shift_product(X, Y))
     k = _nfactors(X)
-    return _single(_shift_product(X, Y), _shift_product(Y, X),
-                   p -> (only(p)[(k + 1):end]..., only(p)[1:k]...))
+    return _single(
+        _shift_product(X, Y), _shift_product(Y, X),
+        p -> (only(p)[(k + 1):end]..., only(p)[1:k]...)
+    )
 end
 function _mcopy(X::FullShift)
     _isunit(X) && return _unit_morphism()
     k = _nfactors(X)
-    return _single(X, _shift_product(X, X),
-                   p -> (_astuple(only(p), k)..., _astuple(only(p), k)...))
+    return _single(
+        X, _shift_product(X, X),
+        p -> (_astuple(only(p), k)..., _astuple(only(p), k)...)
+    )
 end
 
 function _otimes(σ::CellularAutomaton, τ::CellularAutomaton)
@@ -101,14 +107,14 @@ function _otimes(σ::CellularAutomaton, τ::CellularAutomaton)
     return _pair(_compose(_proj1(X, Y), σ), _compose(_proj2(X, Y), τ))
 end
 
-@instance ThCartesianCategory{FullShift,CellularAutomaton} begin
+@instance ThCartesianCategory{FullShift, CellularAutomaton} begin
     dom(τ::CellularAutomaton) = τ.dom
     codom(τ::CellularAutomaton) = τ.codom
     id(X::FullShift) = _id(X)
     compose(τ::CellularAutomaton, σ::CellularAutomaton) = _compose(τ, σ)
     otimes(X::FullShift, Y::FullShift) = _shift_product(X, Y)
     otimes(σ::CellularAutomaton, τ::CellularAutomaton) = _otimes(σ, τ)
-    munit() = _unit_shift()
+    munit(::Type{FullShift}) = _unit_shift()
     braid(X::FullShift, Y::FullShift) = _braid(X, Y)
     mcopy(X::FullShift) = _mcopy(X)
     delete(X::FullShift) = _delete(X)
@@ -116,6 +122,9 @@ end
     proj1(X::FullShift, Y::FullShift) = _proj1(X, Y)
     proj2(X::FullShift, Y::FullShift) = _proj2(X, Y)
 end
+
+# Zero-argument unit object preserved for backward compatibility alongside `munit(FullShift)`.
+munit() = _unit_shift()
 
 # The free cartesian category builds n-ary composites and products, which GATlab's functor calls.
 function compose(τ::CellularAutomaton, σ::CellularAutomaton, ρ::CellularAutomaton...)
@@ -151,5 +160,5 @@ realize(d, pres; X=FullShift(B, G), step=rule90)  # x ↦ (τ(x), τ(τ(x)))
 function realize(diagram, presentation; generators...)
     gens = Dict(generator(presentation, k) => v for (k, v) in generators)
     expr = to_hom_expr(FreeCartesianCategory, diagram)
-    return functor((FullShift, CellularAutomaton), expr; generators=gens)
+    return functor((FullShift, CellularAutomaton), expr; generators = gens)
 end
