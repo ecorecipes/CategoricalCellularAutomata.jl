@@ -233,17 +233,17 @@ count(((a, b),) -> !all(parent(life(a)) .<= parent(life(b))), pairs)
 
     195
 
+## References
+
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-CastilloRamirez2026" class="csl-entry">
+<div id="ref-CastilloRamirez2026" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*.
-<https://arxiv.org/abs/2602.04049>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*. <https://arxiv.org/abs/2602.04049>.
 
 ```@raw html
 </div>

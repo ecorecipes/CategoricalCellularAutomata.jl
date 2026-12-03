@@ -394,72 +394,54 @@ Some limits remain:
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Capitan2011" class="csl-entry">
+<div id="ref-Capitan2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Capitán, José A., José A. Cuesta, Susanna C. Manrubia, and Jacobo
-Aguirre. 2011. “Severe Hindrance of Viral Infection Propagation in
-Spatially Extended Hosts.” *PLoS ONE* 6 (8): e23358.
-<https://doi.org/10.1371/journal.pone.0023358>.
+Capitán, José A., José A. Cuesta, Susanna C. Manrubia, and Jacobo Aguirre. 2011. “Severe Hindrance of Viral Infection Propagation in Spatially Extended Hosts.” *PLoS ONE* 6 (8): e23358. <https://doi.org/10.1371/journal.pone.0023358>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Guimapi2020" class="csl-entry">
+<div id="ref-Guimapi2020" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Guimapi, Ritter A., Ramasamy Srinivasan, Henri E. Tonnang, Paola
-Sotelo-Cardona, and Samira A. Mohamed. 2020. “Exploring the Mechanisms
-of the Spatiotemporal Invasion of Tuta
-absoluta in Asia.” *Agriculture* 10 (4): 124.
-<https://doi.org/10.3390/agriculture10040124>.
+Guimapi, Ritter A., Ramasamy Srinivasan, Henri E. Tonnang, Paola Sotelo-Cardona, and Samira A. Mohamed. 2020. “Exploring the Mechanisms of the Spatiotemporal Invasion of Tuta absoluta in Asia.” *Agriculture* 10 (4): 124. <https://doi.org/10.3390/agriculture10040124>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Mercader2011" class="csl-entry">
+<div id="ref-Mercader2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah
-G. McCullough. 2011a. “Influence of Foraging Behavior and Host Spatial
-Distribution on the Localized Spread of the Emerald Ash Borer, *Agrilus
-Planipennis*.” *Population Ecology* 53 (2): 271–85.
-<https://doi.org/10.1007/s10144-010-0233-6>.
+Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah G. McCullough. 2011a. “Influence of Foraging Behavior and Host Spatial Distribution on the Localized Spread of the Emerald Ash Borer, *Agrilus Planipennis*.” *Population Ecology* 53 (2): 271–85. <https://doi.org/10.1007/s10144-010-0233-6>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Mercader2011b" class="csl-entry">
+<div id="ref-Mercader2011b" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah
-G. McCullough. 2011b. “Simulating the Effectiveness of Three Potential
-Management Options to Slow the Spread of Emerald Ash Borer (*Agrilus
-Planipennis*) Populations in Localized Outlier Sites.” *Canadian Journal
-of Forest Research* 41 (2): 254–64. <https://doi.org/10.1139/X10-201>.
+Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah G. McCullough. 2011b. “Simulating the Effectiveness of Three Potential Management Options to Slow the Spread of Emerald Ash Borer (*Agrilus Planipennis*) Populations in Localized Outlier Sites.” *Canadian Journal of Forest Research* 41 (2): 254–64. <https://doi.org/10.1139/X10-201>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Yang2009" class="csl-entry">
+<div id="ref-Yang2009" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Yang, Jun, Zhi-Rui Wang, De-Li Yang, Qing Yang, Jun Yan, and Ming-Feng
-He. 2009. “Ecological Risk Assessment of Genetically Modified Crops
-Based on Cellular Automata Modeling.” *Biotechnology Advances* 27 (6):
-1132–36. <https://doi.org/10.1016/j.biotechadv.2009.05.024>.
+Yang, Jun, Zhi-Rui Wang, De-Li Yang, Qing Yang, Jun Yan, and Ming-Feng He. 2009. “Ecological Risk Assessment of Genetically Modified Crops Based on Cellular Automata Modeling.” *Biotechnology Advances* 27 (6): 1132–36. <https://doi.org/10.1016/j.biotechadv.2009.05.024>.
 
 ```@raw html
 </div>

@@ -406,17 +406,17 @@ by union-find, in time linear in the size of the patches. With
 cospans instead. The test suite checks that the two agree, but Catlab’s
 is far slower beyond a few hundred cells.
 
+## References
+
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Baez2020" class="csl-entry">
+<div id="ref-Baez2020" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Baez, John C., and Kenny Courser. 2020. “Structured Cospans.” *Theory
-and Applications of Categories* 35 (48): 1771–822.
-<https://tac.mta.ca/tac/volumes/35/48/35-48abs.html>.
+Baez, John C., and Kenny Courser. 2020. “Structured Cospans.” *Theory and Applications of Categories* 35 (48): 1771–822. <https://tac.mta.ca/tac/volumes/35/48/35-48abs.html>.
 
 ```@raw html
 </div>

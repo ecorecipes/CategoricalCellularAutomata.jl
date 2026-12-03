@@ -201,29 +201,27 @@ in its neighbourhood names the same cells, through `π`, on the tile and
 on the large torus. The next vignette changes the alphabet rather than
 the group: to vector spaces over a finite field, and to ordered sets.
 
+## References
+
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-CastilloRamirez2025" class="csl-entry">
+<div id="ref-CastilloRamirez2025" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*.
-<https://arxiv.org/abs/2503.21567>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*. <https://arxiv.org/abs/2503.21567>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-CastilloRamirez2026" class="csl-entry">
+<div id="ref-CastilloRamirez2026" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*.
-<https://arxiv.org/abs/2602.04049>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*. <https://arxiv.org/abs/2602.04049>.
 
 ```@raw html
 </div>

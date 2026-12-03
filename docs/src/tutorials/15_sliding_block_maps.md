@@ -492,93 +492,74 @@ Other limits:
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Clifford1973" class="csl-entry">
+<div id="ref-Clifford1973" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Clifford, Peter, and Aidan Sudbury. 1973. “A Model for Spatial
-Conflict.” *Biometrika* 60 (3): 581–88.
-<https://doi.org/10.1093/biomet/60.3.581>.
+Clifford, Peter, and Aidan Sudbury. 1973. “A Model for Spatial Conflict.” *Biometrika* 60 (3): 581–88. <https://doi.org/10.1093/biomet/60.3.581>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Hedlund1969" class="csl-entry">
+<div id="ref-Hedlund1969" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Hedlund, G. A. 1969. “Endomorphisms and Automorphisms of the Shift
-Dynamical System.” *Mathematical Systems Theory* 3 (4): 320–75.
-<https://doi.org/10.1007/BF01691062>.
+Hedlund, G. A. 1969. “Endomorphisms and Automorphisms of the Shift Dynamical System.” *Mathematical Systems Theory* 3 (4): 320–75. <https://doi.org/10.1007/BF01691062>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Holley1975" class="csl-entry">
+<div id="ref-Holley1975" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Holley, Richard A., and Thomas M. Liggett. 1975. “Ergodic Theorems for
-Weakly Interacting Infinite Systems and the Voter Model.” *The Annals of
-Probability* 3 (4): 643–63. <https://doi.org/10.1214/aop/1176996306>.
+Holley, Richard A., and Thomas M. Liggett. 1975. “Ergodic Theorems for Weakly Interacting Infinite Systems and the Voter Model.” *The Annals of Probability* 3 (4): 643–63. <https://doi.org/10.1214/aop/1176996306>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Lind1995" class="csl-entry">
+<div id="ref-Lind1995" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Lind, Douglas, and Brian Marcus. 1995. *An Introduction to Symbolic
-Dynamics and Coding*. Cambridge University Press.
-<https://doi.org/10.1017/CBO9780511626302>.
+Lind, Douglas, and Brian Marcus. 1995. *An Introduction to Symbolic Dynamics and Coding*. Cambridge University Press. <https://doi.org/10.1017/CBO9780511626302>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Mercader2011" class="csl-entry">
+<div id="ref-Mercader2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah
-G. McCullough. 2011. “Influence of Foraging Behavior and Host Spatial
-Distribution on the Localized Spread of the Emerald Ash Borer, *Agrilus
-Planipennis*.” *Population Ecology* 53 (2): 271–85.
-<https://doi.org/10.1007/s10144-010-0233-6>.
+Mercader, Rodrigo J., Nathan W. Siegert, Andrew M. Liebhold, and Deborah G. McCullough. 2011. “Influence of Foraging Behavior and Host Spatial Distribution on the Localized Spread of the Emerald Ash Borer, *Agrilus Planipennis*.” *Population Ecology* 53 (2): 271–85. <https://doi.org/10.1007/s10144-010-0233-6>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Peck1997" class="csl-entry">
+<div id="ref-Peck1997" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Peck, Steven L., and Stephen P. Ellner. 1997. “The Effect of Economic
-Thresholds and Life-History Parameters on the Evolution of Pesticide
-Resistance in a Regional Setting.” *The American Naturalist* 149 (1):
-43–63. <https://doi.org/10.1086/285978>.
+Peck, Steven L., and Stephen P. Ellner. 1997. “The Effect of Economic Thresholds and Life-History Parameters on the Evolution of Pesticide Resistance in a Regional Setting.” *The American Naturalist* 149 (1): 43–63. <https://doi.org/10.1086/285978>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Rebaudo2011" class="csl-entry">
+<div id="ref-Rebaudo2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Rebaudo, François, Verónica Crespo-Pérez, Jean-François Silvain, and
-Olivier Dangles. 2011. “Agent-Based Modeling of Human-Induced Spread of
-Invasive Species in Agricultural Landscapes: Insights from the Potato
-Moth in Ecuador.” *Journal of Artificial Societies and Social
-Simulation* 14 (3): 7. <https://doi.org/10.18564/jasss.1802>.
+Rebaudo, François, Verónica Crespo-Pérez, Jean-François Silvain, and Olivier Dangles. 2011. “Agent-Based Modeling of Human-Induced Spread of Invasive Species in Agricultural Landscapes: Insights from the Potato Moth in Ecuador.” *Journal of Artificial Societies and Social Simulation* 14 (3): 7. <https://doi.org/10.18564/jasss.1802>.
 
 ```@raw html
 </div>

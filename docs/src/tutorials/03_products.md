@@ -210,17 +210,17 @@ random rule are not the same as one run copied. That is the subject of
 the stochastic vignette, where cellular automata live in a Markov
 category rather than a cartesian one.
 
+## References
+
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-CastilloRamirez2025" class="csl-entry">
+<div id="ref-CastilloRamirez2025" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*.
-<https://arxiv.org/abs/2503.21567>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*. <https://arxiv.org/abs/2503.21567>.
 
 ```@raw html
 </div>

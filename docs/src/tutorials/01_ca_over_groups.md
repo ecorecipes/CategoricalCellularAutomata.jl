@@ -256,41 +256,37 @@ solve(CAProblem(rule90_int8, u0, 6)).u[end] == solve(CAProblem(Wolfram(90), u0, 
 The next vignette composes cellular automata, and shows that the
 composite of two automata is again one.
 
+## References
+
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-CastilloRamirez2025" class="csl-entry">
+<div id="ref-CastilloRamirez2025" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*.
-<https://arxiv.org/abs/2503.21567>.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-CastilloRamirez2026" class="csl-entry">
-```
-
-Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel
-Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*.
-<https://arxiv.org/abs/2602.04049>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2025. *Categorical Products of Cellular Automata*. <https://arxiv.org/abs/2503.21567>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-CeccheriniSilberstein2010" class="csl-entry">
+<div id="ref-CastilloRamirez2026" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Ceccherini-Silberstein, Tullio, and Michel Coornaert. 2010. *Cellular
-Automata and Groups*. Springer Monographs in Mathematics. Springer.
-<https://doi.org/10.1007/978-3-642-14034-1>.
+Castillo-Ramirez, Alonso, Alejandro Vazquez-Aceves, and Angel Zaldivar-Corichi. 2026. *A Categorical Framework for Cellular Automata*. <https://arxiv.org/abs/2602.04049>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-CeccheriniSilberstein2010" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+```
+
+Ceccherini-Silberstein, Tullio, and Michel Coornaert. 2010. *Cellular Automata and Groups*. Springer Monographs in Mathematics. Springer. <https://doi.org/10.1007/978-3-642-14034-1>.
 
 ```@raw html
 </div>
