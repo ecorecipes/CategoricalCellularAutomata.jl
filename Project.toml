@@ -1,6 +1,6 @@
 name = "CategoricalCellularAutomata"
 uuid = "622e49ff-531b-4915-9a6c-e6359157e6de"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
