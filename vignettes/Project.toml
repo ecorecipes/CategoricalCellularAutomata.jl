@@ -8,5 +8,5 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 
 [sources]
 CategoricalCellularAutomata = {path = ".."}
-CellularAutomataCore = {path = "../../CellularAutomataCore.jl"}
-EcologicalCellularAutomata = {path = "../../EcologicalCellularAutomata.jl"}
+CellularAutomataCore = {rev = "main", url = "https://github.com/ecorecipes/CellularAutomataCore.jl"}
+EcologicalCellularAutomata = {rev = "main", url = "https://github.com/ecorecipes/EcologicalCellularAutomata.jl"}

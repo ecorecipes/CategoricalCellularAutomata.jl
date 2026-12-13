@@ -21,6 +21,8 @@ groups, configurations, shifts and cellular automata. It also shows the two
 facts the rest of the package builds on. A cellular automaton commutes with
 the shifts, and so it is determined by what it does at a single cell.
 
+To run this vignette from a clone of the repository, activate and instantiate the `vignettes/` environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or install `CategoricalCellularAutomata` via `EcorecipesRegistry` (`Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git"); Pkg.add("CategoricalCellularAutomata")`).
+
 ```{julia}
 #| output: false
 ENV["GKSwstype"] = "100"
