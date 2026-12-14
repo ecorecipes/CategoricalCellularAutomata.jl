@@ -102,6 +102,9 @@ Over `GF(3)` the cells take three values. The rule that adds a cell to its two
 neighbours modulo 3 draws a different fractal from a single seed:
 
 ```{julia}
+#| label: fig-gf3-linear-ca
+#| fig-cap: "Space-time evolution over 40 steps of the three-state linear cellular automaton over GF(3) that sums each cell and its two neighbours modulo 3 from a single seed."
+#| fig-alt: "Three-colour space-time heatmap over 81 cells and 40 time steps downward showing a symmetric fractal triangle with states 0 (white), 1 (blue), and 2 (dark red)."
 Z3 = CyclicGroup(81)
 sum3 = LinearCA(Z3, [80 => 1, 0 => 1, 1 => 1]; p=3)
 seed = Configuration(Z3, [g == 40 ? 1 : 0 for g in 0:80])
@@ -176,6 +179,9 @@ all(all(lower.u[t] .<= s.u[t] .<= upper.u[t]) for s in scenarios, t in eachindex
 ```
 
 ```{julia}
+#| label: fig-interval-bounds
+#| fig-cap: "Interval-valued monotone bounds on the fraction of infested plants (dark red shaded envelope) enclosing all sampled realisations consistent with an incomplete survey (grey curves)."
+#| fig-alt: "Line plot of infested plant fraction versus simulation step showing upper and lower dark red bounding curves with shaded region between them that tightly bracket multiple grey scenario trajectories."
 infested(sol) = [mean(u) for u in sol.u]
 plot(lower.t, infested(lower); fillrange=infested(upper), fillalpha=0.2, lw=2,
      label="bounds from the survey", c=:darkred, xlabel="step",

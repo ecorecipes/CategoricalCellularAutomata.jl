@@ -71,6 +71,9 @@ counter-based random numbers; the frequencies over many seeds agree with the
 exact probabilities:
 
 ```{julia}
+#| label: fig-markov-exact-vs-sampled
+#| fig-cap: "Exact one-step transition probabilities from the Markov kernel compared against empirical frequencies from 20,000 Monte Carlo runs for the eight most likely next configurations."
+#| fig-alt: "Grouped bar chart comparing exact transition probabilities and sampled frequencies from 20,000 runs across the top eight binary next configurations, showing close agreement for every bar pair."
 runs = [Tuple(solve(CAProblem(sis, x, 1; seed=s)).u[end]) for s in 1:20_000]
 top = first(sort(collect(d); by=last, rev=true), 8)
 labels = [join(parent(y)) for (y, _) in top]
@@ -128,6 +131,9 @@ different `k` they are independent. Here two layers of the same epidemic run
 on a 100 × 100 torus:
 
 ```{julia}
+#| label: fig-coupled-streams
+#| fig-cap: "Two epidemic layers on a 100 × 100 torus comparing shared versus independent random streams: marginal infection prevalence (left) and Jaccard overlap of infected cells (right)."
+#| fig-alt: "Two side-by-side line plots over 40 steps. The left panel shows nearly matching infection prevalence across shared and independent streams; the right panel shows overlap staying at 1.0 for shared draws while remaining much lower for independent draws."
 function two_layers(k1, k2)
     return LocalRule(VonNeumann(1)) do c, n, ctx
         update(layer, k) = getfield(c, layer) == 1 ?

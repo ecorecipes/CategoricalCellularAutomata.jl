@@ -83,7 +83,19 @@ bar(at .- 0.2, exact; bar_width=0.4, label="exact", xticks=(at, labels), xrotati
 bar!(at .+ 0.2, sampled; bar_width=0.4, label="sampled, 20000 runs")
 ```
 
-![](09_stochastic_ca_markov_files/figure-commonmark/cell-4-output-1.svg)
+```@raw html
+<div id="fig-markov-exact-vs-sampled">
+```
+
+![Grouped bar chart comparing exact transition probabilities and sampled frequencies from 20,000 runs across the top eight binary next configurations, showing close agreement for every bar pair.](09_stochastic_ca_markov_files/figure-commonmark/fig-markov-exact-vs-sampled-output-1.svg)
+
+Figure 1: Exact one-step transition probabilities from the Markov kernel
+compared against empirical frequencies from 20,000 Monte Carlo runs for
+the eight most likely next configurations.
+
+```@raw html
+</div>
+```
 
 ## Copying is not natural
 
@@ -159,7 +171,19 @@ plot(plot(coupled.t, [prevalence(coupled, :a) prevalence(uncoupled, :a) prevalen
      layout=(1, 2), size=(850, 340), bottom_margin=5Plots.mm, left_margin=5Plots.mm)
 ```
 
-![](09_stochastic_ca_markov_files/figure-commonmark/cell-7-output-1.svg)
+```@raw html
+<div id="fig-coupled-streams">
+```
+
+![Two side-by-side line plots over 40 steps. The left panel shows nearly matching infection prevalence across shared and independent streams; the right panel shows overlap staying at 1.0 for shared draws while remaining much lower for independent draws.](09_stochastic_ca_markov_files/figure-commonmark/fig-coupled-streams-output-1.svg)
+
+Figure 2: Two epidemic layers on a 100 × 100 torus comparing shared
+versus independent random streams: marginal infection prevalence (left)
+and Jaccard overlap of infected cells (right).
+
+```@raw html
+</div>
+```
 
 Layer `a` uses draw 1 in both runs, with the same seed, so it is the
 same epidemic in both, and its two curves coincide. With shared draws

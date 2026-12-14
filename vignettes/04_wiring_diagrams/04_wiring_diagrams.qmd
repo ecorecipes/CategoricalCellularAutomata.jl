@@ -54,6 +54,9 @@ aphids from both layers. As a program, each layer is a variable, and reading a
 layer twice is just using the variable twice:
 
 ```{julia}
+#| label: fig-wiring-untreated
+#| fig-cap: "Wiring diagram of the coupled host (H) and aphid vector (V) model showing both layers feeding into the infect and disperse transitions."
+#| fig-alt: "Left-to-right wiring diagram with two input wires H and V duplicating into two boxes labelled infect and disperse, producing updated H and V output wires."
 model_diagram = @program pres (h::H, v::V) begin
     return (infect(h, v), disperse(h, v))
 end
@@ -102,6 +105,9 @@ aphid wire passes through the spray box first. The change is one line of the
 program:
 
 ```{julia}
+#| label: fig-wiring-sprayed
+#| fig-cap: "Modified wiring diagram with a spray intervention box inserted on the aphid vector wire before the infect and disperse transitions."
+#| fig-alt: "Left-to-right wiring diagram where input wire V passes through a spray box to produce wire w before splitting alongside wire H into the infect and disperse boxes."
 sprayed_diagram = @program pres (h::H, v::V) begin
     w = spray(v)
     return (infect(h, w), disperse(h, w))
@@ -128,6 +134,9 @@ runs = [solve(CAProblem(m, u0, 30); saveat=10) for m in (model, sprayed)]
 ```
 
 ```{julia}
+#| label: fig-wiring-spray-comparison
+#| fig-cap: "Host infection on day 30 comparing the untreated host-and-aphid model (left) with daily spraying of the aphid layer (right)."
+#| fig-alt: "Two side-by-side 2D field maps at day 30 showing substantially fewer infected cells under daily spraying on the right than in the untreated field on the left."
 infected(u) = count(t -> t[1] == 1, u)
 plot(heatmap(first.(runs[1].u[end]); c=[:palegreen, :darkred], clims=(0, 1),
              colorbar=false, aspect_ratio=:equal, framestyle=:none,

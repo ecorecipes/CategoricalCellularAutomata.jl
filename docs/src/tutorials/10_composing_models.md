@@ -123,7 +123,18 @@ end
 to_graphviz(field; box_labels=:name, junction_labels=:variable)
 ```
 
-![](10_composing_models_files/figure-commonmark/cell-6-output-1.svg)
+```@raw html
+<div id="fig-open-model-wiring">
+```
+
+![Undirected wiring diagram showing three boxes (crop, aphids, and schedule) connected through shared circular junctions labelled host, aphid, and spray.](10_composing_models_files/figure-commonmark/fig-open-model-wiring-output-1.svg)
+
+Figure 1: Undirected wiring diagram composing the crop, aphids, and
+schedule open models over shared host, aphid, and spray junctions.
+
+```@raw html
+</div>
+```
 
 Each box is an `OpenCAModel`: a model, the layers it exposes as ports
 (in the order of the box’s ports), and the layers it reads without
@@ -170,7 +181,18 @@ plot([heatmap(u.host; c=[:palegreen, :darkred], clims=(0, 1), colorbar=false,
       for (t, u) in zip(sprayed.t, sprayed.u)]...; layout=(1, 4), size=(900, 250))
 ```
 
-![](10_composing_models_files/figure-commonmark/cell-9-output-1.svg)
+```@raw html
+<div id="fig-composed-host-snapshots">
+```
+
+![Four 60 by 60 spatial heatmaps at days 0, 20, 40, and 60 showing the expanding patch of infected host cells from a single central focus under weekly spraying.](10_composing_models_files/figure-commonmark/fig-composed-host-snapshots-output-1.svg)
+
+Figure 2: Host infection snapshots on a 60 × 60 torus under the composed
+crop-aphid-schedule model with weekly spraying at days 0, 20, 40, and 60.
+
+```@raw html
+</div>
+```
 
 The same models without the spraying programme are another diagram. Its
 spray layer has no model to update it, so it keeps its initial state,
@@ -211,7 +233,18 @@ end
 current()
 ```
 
-![](10_composing_models_files/figure-commonmark/cell-11-output-1.svg)
+```@raw html
+<div id="fig-spray-schedule-curves">
+```
+
+![Line plot of infected plant fraction versus day from 0 to 60 showing highest infection with no spraying, intermediate infection when spraying every 7 days, and lowest infection when spraying every 3 days.](10_composing_models_files/figure-commonmark/fig-spray-schedule-curves-output-1.svg)
+
+Figure 3: Fraction of infected plants over 60 days comparing no
+spraying, spraying every 7 days, and spraying every 3 days.
+
+```@raw html
+</div>
+```
 
 ## Who updates a layer
 
@@ -255,7 +288,7 @@ summary(v) = (mean=round(mean(v); digits=3), sd=round(std(v); digits=3))
 (independent=summary(day30(model)), shared=summary(day30(shared)))
 ```
 
-    (independent = (mean = 0.582, sd = 0.054), shared = (mean = 0.571, sd = 0.06))
+    (independent = (mean = 0.596, sd = 0.054), shared = (mean = 0.571, sd = 0.06))
 
 The two means differ by less than their standard errors. Immigration is
 rare, and an immigrant aphid only matters at a later step, through draws

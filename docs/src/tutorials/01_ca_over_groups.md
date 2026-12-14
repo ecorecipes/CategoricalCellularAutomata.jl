@@ -24,6 +24,12 @@ and cellular automata. It also shows the two facts the rest of the
 package builds on. A cellular automaton commutes with the shifts, and so
 it is determined by what it does at a single cell.
 
+To run this vignette from a clone of the repository, activate and
+instantiate the `vignettes/` environment
+(`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or
+install `CategoricalCellularAutomata` via `EcorecipesRegistry`
+(`Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git"); Pkg.add("CategoricalCellularAutomata")`).
+
 ``` julia
 ENV["GKSwstype"] = "100"
 using CategoricalCellularAutomata
@@ -138,7 +144,19 @@ heatmap(elements(Z), 0:5, spacetime(rule90, x, 5); c=[:white, :black], yflip=tru
         colorbar=false, xlabel="cell", ylabel="time", xticks=elements(Z), size=(500, 260))
 ```
 
-![](01_ca_over_groups_files/figure-commonmark/cell-9-output-1.svg)
+```@raw html
+<div id="fig-rule90-ring">
+```
+
+![Binary space-time heatmap of Rule 90 on a 12-cell ring (horizontal axis cells 0 to 11, vertical axis time 0 to 5 downward). A single black cell at element 5 spreads diagonally to form Pascal's triangle modulo 2.](01_ca_over_groups_files/figure-commonmark/fig-rule90-ring-output-1.svg)
+
+Figure 1: Space-time evolution of elementary cellular automaton Rule 90
+on a 12-cell cyclic group over five time steps from a single live cell
+at element 5.
+
+```@raw html
+</div>
+```
 
 ## Cellular automata commute with the shifts
 

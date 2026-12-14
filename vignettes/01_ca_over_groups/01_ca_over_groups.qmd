@@ -109,6 +109,9 @@ live cell draws Pascal's triangle modulo 2, until it reaches the other side of
 the ring:
 
 ```{julia}
+#| label: fig-rule90-ring
+#| fig-cap: "Space-time evolution of elementary cellular automaton Rule 90 on a 12-cell cyclic group over five time steps from a single live cell at element 5."
+#| fig-alt: "Binary space-time heatmap of Rule 90 on a 12-cell ring (horizontal axis cells 0 to 11, vertical axis time 0 to 5 downward). A single black cell at element 5 spreads diagonally to form Pascal's triangle modulo 2."
 function spacetime(τ, x, steps)
     rows = [parent(x)]
     for _ in 1:steps

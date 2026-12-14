@@ -139,7 +139,14 @@ plot(heatmap(reflecting.u[end]'; c=:grays, colorbar=false, title="16 × 10, refl
      titlefontsize=10)
 ```
 
-![](11_geometries_files/figure-commonmark/cell-7-output-1.svg)
+<div id="fig-reflecting-doubled-life">
+
+![Two side-by-side black-and-white grid plots after 20 steps: the 16 by 10 reflecting grid on the left matches each mirrored quadrant of the 32 by 20 torus on the right.](11_geometries_files/figure-commonmark/fig-reflecting-doubled-life-output-1.svg)
+
+Figure 1: Conway’s Game of Life after 20 steps on a 16 × 10 reflecting
+grid (left) and on the corresponding 32 × 20 mirrored torus (right).
+
+</div>
 
 A rule that does care, copying the neighbour on one side, does not
 descend:
@@ -228,7 +235,14 @@ plot(sol; snapshot=length(sol.u), layer=:host, colorbar=false,
      title="hexagonal field, step 12", size=(420, 380))
 ```
 
-![](11_geometries_files/figure-commonmark/cell-11-output-1.svg)
+<div id="fig-hex-crop-aphid">
+
+![Hexagonal grid plot at step 12 showing a roughly hexagonal cluster of infected host cells spreading from the centre of a 30 by 30 field.](11_geometries_files/figure-commonmark/fig-hex-crop-aphid-output-1.svg)
+
+Figure 2: Host infection layer after 12 steps of the composed
+crop-and-aphid model running on a 30 × 30 hexagonal grid.
+
+</div>
 
 The infection spreads as a hexagon, the shape of the balls of the
 hexagonal neighbourhood.
@@ -294,7 +308,15 @@ plot(heatmap(code(sol.u[end])'; c=:viridis, colorbar=false, clims=(0, 2),
      titlefontsize=10)
 ```
 
-![](11_geometries_files/figure-commonmark/cell-13-output-1.svg)
+<div id="fig-reflecting-wind-sir">
+
+![Two viridis heatmaps showing susceptible (purple), recovered (green), and infected (yellow) cells: the 16 by 10 reflecting grid on the left is reproduced symmetrically across quadrants of the 32 by 20 torus on the right.](11_geometries_files/figure-commonmark/fig-reflecting-wind-sir-output-1.svg)
+
+Figure 3: Wind-driven SIR epidemic on a 16 × 10 reflecting grid (left)
+and its pullback onto a 32 × 20 torus with reversed wind on the mirrored
+halves (right).
+
+</div>
 
 The same rule rerun on the torus from the mirrored start, with each cell
 drawing its own random numbers and reading its own west neighbour, is a

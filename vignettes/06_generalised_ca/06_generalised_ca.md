@@ -74,7 +74,15 @@ plot(heatmap(parent(pullback(first_coordinate, transect)); c=[:white, :black],
      layout=(1, 2), size=(700, 330), aspect_ratio=:equal, framestyle=:none)
 ```
 
-![](06_generalised_ca_files/figure-commonmark/cell-5-output-1.svg)
+<div id="fig-pullback-stripes">
+
+![Two 24 by 24 black-and-white grid plots illustrating group-homomorphism pullbacks: horizontal stripes on the left from projecting the first coordinate, and diagonal stripes on the right from summing both coordinates modulo 24.](06_generalised_ca_files/figure-commonmark/fig-pullback-stripes-output-1.svg)
+
+Figure 1: Pullbacks of a 1D random transect on a 24-cell ring to the 24
+× 24 torus via the first-coordinate projection (left, horizontal
+stripes) and coordinate sum (right, diagonal stripes).
+
+</div>
 
 ## Generalised cellular automata
 
@@ -188,7 +196,15 @@ plot(heatmap(parent(a); c=[:white, :black], colorbar=false, title="tile, 10 step
      layout=(1, 2), size=(700, 330), aspect_ratio=:equal, framestyle=:none)
 ```
 
-![](06_generalised_ca_files/figure-commonmark/cell-12-output-1.svg)
+<div id="fig-pullback-torus-tiling">
+
+![Two binary grid plots after 10 steps: an 8 by 8 pattern on the left repeated identically in a 2 by 2 periodic tiling across the 16 by 16 torus on the right.](06_generalised_ca_files/figure-commonmark/fig-pullback-torus-tiling-output-1.svg)
+
+Figure 2: Ten steps of a 2D cellular automaton on an 8 × 8 tile (left)
+and its periodic 2 × 2 tiling pullback on a 16 × 16 torus (right),
+confirming equivariance under the covering map.
+
+</div>
 
 ``` julia
 b == pullback(π, a)

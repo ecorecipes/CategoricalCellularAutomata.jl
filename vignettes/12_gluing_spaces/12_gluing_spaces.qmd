@@ -73,6 +73,7 @@ g = apex(P)
 ```{julia}
 #| label: fig-patch
 #| fig-cap: "A 10 × 8 patch: its cells (filled) and halo (open), with the high face along the first axis (the last layer of cells and the halo beyond it) outlined in red. Gluing this face to another patch's low face makes each patch's halo the other's edge cells."
+#| fig-alt: "Grid diagram of a 10 by 8 interior lattice of filled green squares surrounded by a one-cell ring of open grey-bordered halo squares, with a red rectangle outlining the two-cell-wide high face along axis 1."
 coords = patch_coordinates(patch, Moore(1))
 inner, halo = interior_cells(g), halo_cells(g)
 face = collect(legs(P)[2][:Cell])
@@ -333,6 +334,7 @@ times = [reshape([first_infected[cell(b, c)] for c in 1:225], 15, 15) for b in 1
 ```{julia}
 #| label: fig-road
 #| fig-cap: "Time of first infection in three fields joined only by a road: the blight starts in the corner of field 1, reaches its centre in 7 steps, then travels along the road and spreads out from each later field's centre."
+#| fig-alt: "Three side-by-side viridis heatmaps of arrival time across fields 1, 2, and 3: infection spreads radially from a corner in field 1, then outward from the centre of fields 2 and 3 at progressively later times."
 plot([heatmap(t'; clims=(0, maximum(maximum.(times))), aspect_ratio=1, title="field $b",
               framestyle=:none, c=:viridis) for (b, t) in enumerate(times)]...;
      layout=(1, 3), size=(1000, 300))

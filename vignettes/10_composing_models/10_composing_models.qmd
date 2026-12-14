@@ -94,6 +94,9 @@ Catlab's `@relation` writes the wiring: each model is a box, listed with the
 layers it shares, and each shared layer is a junction.
 
 ```{julia}
+#| label: fig-open-model-wiring
+#| fig-cap: "Undirected wiring diagram composing the crop, aphids, and schedule open models over shared host, aphid, and spray junctions."
+#| fig-alt: "Undirected wiring diagram showing three boxes (crop, aphids, and schedule) connected through shared circular junctions labelled host, aphid, and spray."
 field = @relation (host, aphid, spray) begin
     crop(host, aphid)
     aphids(host, aphid, spray)
@@ -124,6 +127,9 @@ parameters are those of each box, under the box's name:
 ## Running it
 
 ```{julia}
+#| label: fig-composed-host-snapshots
+#| fig-cap: "Host infection snapshots on a 60 × 60 torus under the composed crop-aphid-schedule model with weekly spraying at days 0, 20, 40, and 60."
+#| fig-alt: "Four 60 by 60 spatial heatmaps at days 0, 20, 40, and 60 showing the expanding patch of infected host cells from a single central focus under weekly spraying."
 space = Torus(60, 60)
 host0 = zeros(Int8, 60, 60)
 host0[30, 30] = 1
@@ -149,6 +155,9 @@ Parameters are set per box. Here the programme sprays every 7 days, every 3
 days, or not at all:
 
 ```{julia}
+#| label: fig-spray-schedule-curves
+#| fig-cap: "Fraction of infected plants over 60 days comparing no spraying, spraying every 7 days, and spraying every 3 days."
+#| fig-alt: "Line plot of infected plant fraction versus day from 0 to 60 showing highest infection with no spraying, intermediate infection when spraying every 7 days, and lowest infection when spraying every 3 days."
 infected(sol) = [mean(u.host) for u in sol.u]
 runs = ["no spraying" => solve(CAProblem(unsprayed, (host=host0,), 60; space, seed=1)),
         "every 7 days" => solve(CAProblem(model, (host=host0,), 60; space, seed=1)),

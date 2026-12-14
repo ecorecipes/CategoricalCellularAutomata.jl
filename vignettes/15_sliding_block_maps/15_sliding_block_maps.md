@@ -67,8 +67,14 @@ plot(heatmap(spacetime(solve(prob)); c=:grays, colorbar=false, yflip=true,
      layout=(1, 2), size=(900, 300), ticks=false, framestyle=:box)
 ```
 
-![Rule 126, and its boundaries, which run as rule 18. Time goes
-down.](15_sliding_block_maps_files/figure-commonmark/cell-4-output-1.svg)
+<div id="fig-rule126-boundaries">
+
+![Two side-by-side grayscale space-time heatmaps over 160 cells and 80 steps downward: Rule 126 on the left and its adjacent-cell XOR boundary map on the right, which evolves identically to Rule 18.](15_sliding_block_maps_files/figure-commonmark/fig-rule126-boundaries-output-1.svg)
+
+Figure 1: Rule 126, and its boundaries, which run as rule 18. Time goes
+down.
+
+</div>
 
 No cell-by-cell map could do this, since two cells in the same state can
 have different boundaries beside them. The Lean library proves that, and
@@ -164,9 +170,14 @@ plot(heatmap(spacetime(block_run); c=:grays, colorbar=false, yflip=true,
      layout=(1, 2), size=(900, 300), ticks=false, framestyle=:box)
 ```
 
-![One block of a species under synchronous copying, and its boundaries.
-Time goes
-down.](15_sliding_block_maps_files/figure-commonmark/cell-7-output-1.svg)
+<div id="fig-voter-boundaries">
+
+![Two side-by-side grayscale space-time heatmaps over time going downward: a single species block evolving under the synchronous 1D voter model on the left and its domain boundaries on the right, showing boundary splitting.](15_sliding_block_maps_files/figure-commonmark/fig-voter-boundaries-output-1.svg)
+
+Figure 2: One block of a species under synchronous copying, and its
+boundaries. Time goes down.
+
+</div>
 
 Updating one cell at a time shows the difference, with the same model
 and the same start. The boundaries of each saved state are counted by

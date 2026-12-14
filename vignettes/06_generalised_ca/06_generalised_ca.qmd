@@ -59,6 +59,9 @@ coordinate gives stripes, and the sum of the coordinates gives diagonal
 stripes:
 
 ```{julia}
+#| label: fig-pullback-stripes
+#| fig-cap: "Pullbacks of a 1D random transect on a 24-cell ring to the 24 × 24 torus via the first-coordinate projection (left, horizontal stripes) and coordinate sum (right, diagonal stripes)."
+#| fig-alt: "Two 24 by 24 black-and-white grid plots illustrating group-homomorphism pullbacks: horizontal stripes on the left from projecting the first coordinate, and diagonal stripes on the right from summing both coordinates modulo 24."
 n = 24
 Zn, T2 = CyclicGroup(n), TorusGroup(n, n)
 first_coordinate = GroupHom(g -> g[1], T2, Zn)
@@ -157,6 +160,9 @@ every periodic configuration of the large torus with that period. Iterating
 both ways from one tile shows the same pattern:
 
 ```{julia}
+#| label: fig-pullback-torus-tiling
+#| fig-cap: "Ten steps of a 2D cellular automaton on an 8 × 8 tile (left) and its periodic 2 × 2 tiling pullback on a 16 × 16 torus (right), confirming equivariance under the covering map."
+#| fig-alt: "Two binary grid plots after 10 steps: an 8 by 8 pattern on the left repeated identically in a 2 by 2 periodic tiling across the 16 by 16 torus on the right."
 x = Configuration(TorusGroup(8, 8), Int8.(rand(Xoshiro(5), 0:1, 8, 8)))
 a, b = x, pullback(π, x)
 for _ in 1:10

@@ -57,7 +57,15 @@ end
 to_graphviz(model_diagram; orientation=Catlab.Graphics.LeftToRight)
 ```
 
-![](04_wiring_diagrams_files/figure-commonmark/cell-4-output-1.svg)
+<div id="fig-wiring-untreated">
+
+![Left-to-right wiring diagram with two input wires H and V duplicating into two boxes labelled infect and disperse, producing updated H and V output wires.](04_wiring_diagrams_files/figure-commonmark/fig-wiring-untreated-output-1.svg)
+
+Figure 1: Wiring diagram of the coupled host (H) and aphid vector (V)
+model showing both layers feeding into the infect and disperse
+transitions.
+
+</div>
 
 The diagram copies both input wires, since each layer feeds both boxes.
 
@@ -112,7 +120,14 @@ end
 to_graphviz(sprayed_diagram; orientation=Catlab.Graphics.LeftToRight)
 ```
 
-![](04_wiring_diagrams_files/figure-commonmark/cell-7-output-1.svg)
+<div id="fig-wiring-sprayed">
+
+![Left-to-right wiring diagram where input wire V passes through a spray box to produce wire w before splitting alongside wire H into the infect and disperse boxes.](04_wiring_diagrams_files/figure-commonmark/fig-wiring-sprayed-output-1.svg)
+
+Figure 2: Modified wiring diagram with a spray intervention box inserted
+on the aphid vector wire before the infect and disperse transitions.
+
+</div>
 
 The realised automaton is the composite of the spray, on the aphid layer
 only, with the model:
@@ -147,7 +162,15 @@ plot(heatmap(first.(runs[1].u[end]); c=[:palegreen, :darkred], clims=(0, 1),
      layout=(1, 2), size=(800, 380))
 ```
 
-![](04_wiring_diagrams_files/figure-commonmark/cell-10-output-1.svg)
+<div id="fig-wiring-spray-comparison">
+
+![Two side-by-side 2D field maps at day 30 showing substantially fewer infected cells under daily spraying on the right than in the untreated field on the left.](04_wiring_diagrams_files/figure-commonmark/fig-wiring-spray-comparison-output-1.svg)
+
+Figure 3: Host infection on day 30 comparing the untreated
+host-and-aphid model (left) with daily spraying of the aphid layer
+(right).
+
+</div>
 
 Spraying halves the density of three on an infected plant to one, below
 the two needed to infect a neighbour, so the infection never leaves the

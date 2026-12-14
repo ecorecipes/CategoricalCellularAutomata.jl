@@ -116,7 +116,19 @@ plot(heatmap(sol.u[end]'; c=cgrad([:white, :darkorange, :steelblue]; categorical
      yflip=true, titlefontsize=10)
 ```
 
-![](13_model_maps_files/figure-commonmark/cell-6-output-1.svg)
+```@raw html
+<div id="fig-immigration-forget-life">
+```
+
+![Two side-by-side spatial heatmaps at step 40: orange and blue live cells in the Immigration Game on the left occupy the exact same positions as the black live cells in Conway's Game of Life on the right.](13_model_maps_files/figure-commonmark/fig-immigration-forget-life-output-1.svg)
+
+Figure 1: Step 40 of the two-colour Immigration Game (left, orange and
+blue live cells) and its colour-forgetting pushforward to Conway’s Game
+of Life (right, black live cells).
+
+```@raw html
+</div>
+```
 
 ## Tracing introductions of a disease
 
@@ -206,7 +218,19 @@ plot(heatmap(labels(sol.u[snapshot])';
      yflip=true, titlefontsize=10)
 ```
 
-![](13_model_maps_files/figure-commonmark/cell-9-output-1.svg)
+```@raw html
+<div id="fig-traced-vs-plain-sir">
+```
+
+![Two side-by-side grid maps at step 25: the left panel colours non-susceptible cells by introduction lineage 1, 2, or 3 against a light grey background; the right panel shows the corresponding plain SIR map in purple (S), green (R), and yellow (I).](13_model_maps_files/figure-commonmark/fig-traced-vs-plain-sir-output-1.svg)
+
+Figure 2: Lineage-traced SIR epidemic at step 25 showing three distinct
+introductions (left) alongside the coarse-grained plain SIR state map
+(right).
+
+```@raw html
+</div>
+```
 
 ## When a label feeds back
 

@@ -89,7 +89,7 @@ plt
 
 <div id="fig-patch">
 
-![](12_gluing_spaces_files/figure-commonmark/fig-patch-output-1.svg)
+![Grid diagram of a 10 by 8 interior lattice of filled green squares surrounded by a one-cell ring of open grey-bordered halo squares, with a red rectangle outlining the two-cell-wide high face along axis 1.](12_gluing_spaces_files/figure-commonmark/fig-patch-output-1.svg)
 
 Figure 1: A 10 × 8 patch: its cells (filled) and halo (open), with the
 high face along the first axis (the last layer of cells and the halo
@@ -374,7 +374,7 @@ plot([heatmap(t'; clims=(0, maximum(maximum.(times))), aspect_ratio=1, title="fi
 
 <div id="fig-road">
 
-![](12_gluing_spaces_files/figure-commonmark/fig-road-output-1.svg)
+![Three side-by-side viridis heatmaps of arrival time across fields 1, 2, and 3: infection spreads radially from a corner in field 1, then outward from the centre of fields 2 and 3 at progressively later times.](12_gluing_spaces_files/figure-commonmark/fig-road-output-1.svg)
 
 Figure 2: Time of first infection in three fields joined only by a road:
 the blight starts in the corner of field 1, reaches its centre in 7

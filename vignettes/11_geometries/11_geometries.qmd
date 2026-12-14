@@ -123,6 +123,9 @@ Twenty steps of Life with reflecting edges are twenty steps on the doubled
 torus from the mirrored start, read on one quarter of it:
 
 ```{julia}
+#| label: fig-reflecting-doubled-life
+#| fig-cap: "Conway's Game of Life after 20 steps on a 16 × 10 reflecting grid (left) and on the corresponding 32 × 20 mirrored torus (right)."
+#| fig-alt: "Two side-by-side black-and-white grid plots after 20 steps: the 16 by 10 reflecting grid on the left matches each mirrored quadrant of the 32 by 20 torus on the right."
 plot(heatmap(reflecting.u[end]'; c=:grays, colorbar=false, title="16 × 10, reflecting"),
      heatmap(doubled.u[end]'; c=:grays, colorbar=false, title="32 × 20 torus, mirrored");
      layout=(1, 2), size=(800, 260), aspect_ratio=1, ticks=false, yflip=true,
@@ -182,6 +185,9 @@ that read `GraphNeighbours()` on a graph. Here is the crop and aphid model of
 that vignette on hexagonal cells:
 
 ```{julia}
+#| label: fig-hex-crop-aphid
+#| fig-cap: "Host infection layer after 12 steps of the composed crop-and-aphid model running on a 30 × 30 hexagonal grid."
+#| fig-alt: "Hexagonal grid plot at step 12 showing a roughly hexagonal cluster of infected host cells spreading from the centre of a 30 by 30 field."
 function crop_and_aphids(nbhd)
     crop = CAModel(LocalRule(nbhd) do c, n, ctx
                        return (host=c.host == 1 || c.aphid >= 2 ? Int8(1) : Int8(0),
@@ -260,6 +266,9 @@ quarter (purple susceptible, green recovered, yellow infected); on the mirrored
 halves the wind blows from the east:
 
 ```{julia}
+#| label: fig-reflecting-wind-sir
+#| fig-cap: "Wind-driven SIR epidemic on a 16 × 10 reflecting grid (left) and its pullback onto a 32 × 20 torus with reversed wind on the mirrored halves (right)."
+#| fig-alt: "Two viridis heatmaps showing susceptible (purple), recovered (green), and infected (yellow) cells: the 16 by 10 reflecting grid on the left is reproduced symmetrically across quadrants of the 32 by 20 torus on the right."
 code(u) = map(s -> s == :S ? 0 : s == :I ? 2 : 1, u)
 plot(heatmap(code(sol.u[end])'; c=:viridis, colorbar=false, clims=(0, 2),
              title="16 × 10, reflecting"),

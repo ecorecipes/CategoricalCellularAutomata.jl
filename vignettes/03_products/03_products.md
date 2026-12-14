@@ -103,7 +103,15 @@ plot([heatmap(first.(u); c=[:palegreen, :darkred], clims=(0, 1), colorbar=false,
       for (t, u) in zip(sol.t, sol.u)]...; layout=(1, 4), size=(900, 250))
 ```
 
-![](03_products_files/figure-commonmark/cell-7-output-1.svg)
+<div id="fig-product-host-aphid">
+
+![Four side-by-side 40 by 40 grid snapshots at t = 0, 8, 16, and 24 showing host infection spreading radially outward from a single infected cell at the centre of a susceptible field.](03_products_files/figure-commonmark/fig-product-host-aphid-output-1.svg)
+
+Figure 1: Host infection layer over 24 steps of the coupled
+host-and-aphid product cellular automaton on a 40 × 40 grid, shown at
+steps 0, 8, 16, and 24.
+
+</div>
 
 Aphids breeding on the first infected plant raise the density on its
 neighbours, which become infected in turn, and so the infection spreads
@@ -189,7 +197,15 @@ plot(heatmap(0:19, 0:8, first.(grid); c=[:white, :black], yflip=true, colorbar=f
      bottom_margin=5Plots.mm, left_margin=3Plots.mm)
 ```
 
-![](03_products_files/figure-commonmark/cell-12-output-1.svg)
+<div id="fig-product-rule90-150">
+
+![Two side-by-side binary space-time heatmaps over cells 0 to 19 and time 0 to 8 downward, comparing the sparser XOR pattern of Rule 90 on the left with the denser pattern of Rule 150 on the right from a central seed.](03_products_files/figure-commonmark/fig-product-rule90-150-output-1.svg)
+
+Figure 2: Space-time diagrams of the side-by-side product automaton
+running Rule 90 (left) and Rule 150 (right) independently on a 20-cell
+cyclic group for eight steps.
+
+</div>
 
 ## Copying and deleting
 

@@ -54,7 +54,9 @@ prob = CAProblem(rule126, (; x=rand(Xoshiro(1), 0:1, 160)), 80; space=Torus(160)
 ```
 
 ```{julia}
+#| label: fig-rule126-boundaries
 #| fig-cap: "Rule 126, and its boundaries, which run as rule 18. Time goes down."
+#| fig-alt: "Two side-by-side grayscale space-time heatmaps over 160 cells and 80 steps downward: Rule 126 on the left and its adjacent-cell XOR boundary map on the right, which evolves identically to Rule 18."
 spacetime(sol) = reduce(hcat, sol.u)'
 plot(heatmap(spacetime(solve(prob)); c=:grays, colorbar=false, yflip=true,
              title="rule 126", titlefontsize=10),
@@ -138,7 +140,9 @@ boundary can become three. In continuous time, where one cell changes at a
 time, a boundary can only move or meet another. With every cell copying at once it can split:
 
 ```{julia}
+#| label: fig-voter-boundaries
 #| fig-cap: "One block of a species under synchronous copying, and its boundaries. Time goes down."
+#| fig-alt: "Two side-by-side grayscale space-time heatmaps over time going downward: a single species block evolving under the synchronous 1D voter model on the left and its domain boundaries on the right, showing boundary splitting."
 block_run = solve(block)
 block_walls = solve(pushforward(to_walls, block))
 plot(heatmap(spacetime(block_run); c=:grays, colorbar=false, yflip=true,

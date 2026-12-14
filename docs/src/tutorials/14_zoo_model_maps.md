@@ -86,7 +86,19 @@ plot(heatmap(northup(map(x -> x < 0 ? NaN : Float64(x), u.reached)); c=:viridis,
      layout=(1, 2), size=(900, 300), ticks=false, framestyle=:box)
 ```
 
-![](14_zoo_model_maps_files/figure-commonmark/cell-4-output-1.svg)
+```@raw html
+<div id="fig-tuta-pushforward">
+```
+
+![Two side-by-side regional maps of Asia: the left viridis heatmap shows month of first arrival across land cells, while the right map shows the projected S, E, and I states at month 300 in purple, green, and yellow.](14_zoo_model_maps_files/figure-commonmark/fig-tuta-pushforward-output-1.svg)
+
+Figure 1: Full Tuta absoluta invasion model showing month first reached
+(left) and its projection forgetting arrival-time records to show
+susceptible, exposed, and infected land cells at month 300 (right).
+
+```@raw html
+</div>
+```
 
 ## A management model and its base model
 
@@ -243,7 +255,7 @@ map(((; P_DB=0.6, P_DC=0.6), (; P_DB=0.0, P_DC=0.0))) do predation
 end
 ```
 
-    ((predation = (P_DB = 0.6, P_DC = 0.6), enemies_at_start = 4981, is_map = false), (predation = (P_DB = 0.0, P_DC = 0.0), enemies_at_start = 4981, is_map = true))
+    ((predation = (P_DB = 0.6, P_DC = 0.6), enemies_at_start = 4982, is_map = false), (predation = (P_DB = 0.0, P_DC = 0.0), enemies_at_start = 4982, is_map = true))
 
 ## A short run can hide a dependence
 

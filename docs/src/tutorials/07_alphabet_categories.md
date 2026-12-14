@@ -105,7 +105,7 @@ general_time = @elapsed (general90^10)(x)
 (same=(rule90^10)(x) == (general90^10)(x), slower_by=round(Int, general_time / linear_time))
 ```
 
-    (same = true, slower_by = 904)
+    (same = true, slower_by = 628)
 
 The two give the same configuration, and the general composite is
 hundreds of times slower already at ten steps.
@@ -128,7 +128,19 @@ heatmap(0:80, 0:40, permutedims(reduce(hcat, rows)); c=[:white, :steelblue, :dar
         yflip=true, colorbar=false, xlabel="cell", ylabel="time", size=(700, 360))
 ```
 
-![](07_alphabet_categories_files/figure-commonmark/cell-8-output-1.svg)
+```@raw html
+<div id="fig-gf3-linear-ca">
+```
+
+![Three-colour space-time heatmap over 81 cells and 40 time steps downward showing a symmetric fractal triangle with states 0 (white), 1 (blue), and 2 (dark red).](07_alphabet_categories_files/figure-commonmark/fig-gf3-linear-ca-output-1.svg)
+
+Figure 1: Space-time evolution over 40 steps of the three-state linear
+cellular automaton over GF(3) that sums each cell and its two neighbours
+modulo 3 from a single seed.
+
+```@raw html
+</div>
+```
 
 ## Running backwards
 
@@ -213,7 +225,19 @@ end
 current()
 ```
 
-![](07_alphabet_categories_files/figure-commonmark/cell-13-output-1.svg)
+```@raw html
+<div id="fig-interval-bounds">
+```
+
+![Line plot of infested plant fraction versus simulation step showing upper and lower dark red bounding curves with shaded region between them that tightly bracket multiple grey scenario trajectories.](07_alphabet_categories_files/figure-commonmark/fig-interval-bounds-output-1.svg)
+
+Figure 2: Interval-valued monotone bounds on the fraction of infested
+plants (dark red shaded envelope) enclosing all sampled realisations
+consistent with an incomplete survey (grey curves).
+
+```@raw html
+</div>
+```
 
 The bounds hold for the whole map, cell by cell, not only for the
 fraction infested. Life gives no such guarantee: among random pairs of

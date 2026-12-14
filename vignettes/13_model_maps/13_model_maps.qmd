@@ -100,6 +100,9 @@ all(t -> pushforward(forget, sol.u[t]) == plain.u[t], eachindex(sol.u))
 ```
 
 ```{julia}
+#| label: fig-immigration-forget-life
+#| fig-cap: "Step 40 of the two-colour Immigration Game (left, orange and blue live cells) and its colour-forgetting pushforward to Conway's Game of Life (right, black live cells)."
+#| fig-alt: "Two side-by-side spatial heatmaps at step 40: orange and blue live cells in the Immigration Game on the left occupy the exact same positions as the black live cells in Conway's Game of Life on the right."
 plot(heatmap(sol.u[end]'; c=cgrad([:white, :darkorange, :steelblue]; categorical=true),
              colorbar=false, clims=(0, 2), title="immigration game, step 40"),
      heatmap(plain.u[end]'; c=cgrad([:white, :black]; categorical=true), colorbar=false,
@@ -180,6 +183,9 @@ descendants have gone (grey: not yet infected), while the plain model shows
 only who is susceptible, infected or recovered:
 
 ```{julia}
+#| label: fig-traced-vs-plain-sir
+#| fig-cap: "Lineage-traced SIR epidemic at step 25 showing three distinct introductions (left) alongside the coarse-grained plain SIR state map (right)."
+#| fig-alt: "Two side-by-side grid maps at step 25: the left panel colours non-susceptible cells by introduction lineage 1, 2, or 3 against a light grey background; the right panel shows the corresponding plain SIR map in purple (S), green (R), and yellow (I)."
 labels(u) = map((s, l) -> s == :S ? 0 : l, u.state, u.lineage)
 code(u) = map(s -> s == :S ? 0 : s == :I ? 2 : 1, u)
 snapshot = 26 # step 25

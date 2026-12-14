@@ -63,6 +63,9 @@ that the smaller model holds at the end. Forgetting `land` instead is not a map,
 the rule reads it.
 
 ```{julia}
+#| label: fig-tuta-pushforward
+#| fig-cap: "Full Tuta absoluta invasion model showing month first reached (left) and its projection forgetting arrival-time records to show susceptible, exposed, and infected land cells at month 300 (right)."
+#| fig-alt: "Two side-by-side regional maps of Asia: the left viridis heatmap shows month of first arrival across land cells, while the right map shows the projected S, E, and I states at month 300 in purple, green, and yellow."
 u = solve(tprob).u[end]
 small = pushforward(plain_tuta, u)
 northup(a) = reverse(a; dims=1)
